@@ -41,6 +41,7 @@ import StudyPlanPage from './pages/StudyPlanPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import MockTestsPage from './pages/MockTestsPage'
 import AdminMockTestsPage from './pages/AdminMockTestsPage'
+import ResearchExperimentPage from './pages/ResearchExperimentPage'
 
 function App() {
   return (
@@ -90,6 +91,7 @@ function App() {
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="research" element={<ResearchExperimentPage />} />
           <Route
             path="*"
             element={

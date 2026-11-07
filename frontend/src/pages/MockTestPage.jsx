@@ -4,6 +4,9 @@ import MockTestShell from '../components/mock/MockTestShell'
 import MockTestResult from '../components/mock/MockTestResult'
 import GlassCard from '../components/common/GlassCard'
 import Button from '../components/common/Button'
+import ExamHall from '../components/exam-hall/ExamHall'
+import { SAMPLE_LISTENING, SAMPLE_READING, SAMPLE_SPEAKING } from '../features/exam-hall/examHallContract'
+import { scoreSamplePractice } from '../services/researchApi'
 import {
   startOrResumeMockSession,
   getMockSession,
@@ -25,10 +28,14 @@ export default function MockTestPage() {
   const [result, setResult] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [generalError, setGeneralError] = useState(null)
+  const [practiceScore, setPracticeScore] = useState(null)
+  const [practiceScoreError, setPracticeScoreError] = useState(null)
 
   const revisionRef = useRef(0)
   const answersRef = useRef({})
+  const sectionIndexRef = useRef(0)
   answersRef.current = answers
+  sectionIndexRef.current = currentSectionIndex
 
   // Load or start session
   useEffect(() => {
@@ -101,6 +108,32 @@ export default function MockTestPage() {
     }, 1500)
     return () => clearTimeout(timer)
   }, [answers, triggerAutosave])
+
+  useEffect(() => {
+    setPracticeScore(null)
+    setPracticeScoreError(null)
+  }, [currentSectionIndex])
+
+  const selectSection = (index) => {
+    setCurrentSectionIndex(index)
+    setAnswers({})
+    setPracticeScore(null)
+    setPracticeScoreError(null)
+  }
+
+  const handleScorePractice = async (skillName) => {
+    const sectionAtRequest = sectionIndexRef.current
+    setPracticeScoreError(null)
+    try {
+      const result = await scoreSamplePractice(skillName, answersRef.current)
+      if (sectionIndexRef.current !== sectionAtRequest) return
+      setPracticeScore(result)
+    } catch (err) {
+      if (sectionIndexRef.current !== sectionAtRequest) return
+      setPracticeScore(null)
+      setPracticeScoreError(err.message || 'Không chấm được phần luyện tập.')
+    }
+  }
 
   const handlePause = async () => {
     if (!session) return
@@ -208,7 +241,7 @@ export default function MockTestPage() {
     <MockTestShell
       session={session}
       currentSectionIndex={currentSectionIndex}
-      onSelectSection={setCurrentSectionIndex}
+      onSelectSection={selectSection}
       onPause={handlePause}
       onResume={handleResume}
       onNextSection={handleNextSection}
@@ -224,6 +257,12 @@ export default function MockTestPage() {
         )}
 
         {/* Section Workspace */}
+        <ExamHall
+          skill={skill}
+          sectionIndex={currentSectionIndex}
+          sectionCount={session.sections.length}
+          onSelectStation={selectSection}
+        >
         <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm min-h-[500px] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
@@ -262,62 +301,60 @@ export default function MockTestPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  {[1, 2, 3, 4].map((qNum) => (
-                    <div key={qNum} className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                        Câu hỏi {qNum}:
+                  {SAMPLE_LISTENING.questions.map((question, index) => (
+                    <div key={question.id} className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor={`listening-${question.id}`}>
+                        Câu hỏi {index + 1}: {question.prompt}
                       </label>
                       <input
+                        id={`listening-${question.id}`}
                         type="text"
-                        value={answers[`q${qNum}`] || ''}
-                        onChange={(e) => handleAnswerChange(`q${qNum}`, e.target.value)}
+                        value={answers[question.id] || ''}
+                        onChange={(e) => handleAnswerChange(question.id, e.target.value)}
                         placeholder="Nhập câu trả lời..."
                         className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none"
                       />
                     </div>
                   ))}
                 </div>
+                <PracticeScoreAction
+                  onScore={() => handleScorePractice('LISTENING')}
+                  score={practiceScore}
+                  error={practiceScoreError}
+                />
               </div>
             )}
 
             {skill === 'READING' && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 text-sm leading-relaxed space-y-3 max-h-96 overflow-y-auto">
-                  <h3 className="font-serif font-bold text-base text-navy-900 dark:text-gold-200">
-                    Academic Reading Passage
-                  </h3>
-                  <p>
-                    The evolution of cognitive neuroscience has fundamentally altered our understanding of memory retention and language acquisition. Recent longitudinal studies demonstrate that immersive feedback loops significantly enhance linguistic proficiency...
-                  </p>
-                  <p>
-                    Furthermore, structured practice under timed conditions conditions the neuro-pathways responsible for real-time synthesis and vocabulary recall.
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  <h4 className="font-medium text-sm text-navy-900 dark:text-slate-100">Câu hỏi Reading</h4>
-                  {[1, 2, 3, 4].map((qNum) => (
-                    <div key={qNum} className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                        Câu hỏi {qNum}: Chọn TRUE / FALSE / NOT GIVEN hoặc từ thích hợp:
-                      </label>
-                      <input
-                        type="text"
-                        value={answers[`q${qNum}`] || ''}
-                        onChange={(e) => handleAnswerChange(`q${qNum}`, e.target.value)}
-                        placeholder="Câu trả lời..."
-                        className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none"
-                      />
-                    </div>
-                  ))}
-                </div>
+              <div className="space-y-4">
+                <h4 className="font-medium text-sm text-navy-900 dark:text-slate-100">Câu hỏi theo đoạn đọc trên bàn</h4>
+                {SAMPLE_READING.questions.map((question, index) => (
+                  <div key={question.id} className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor={`reading-${question.id}`}>
+                      Câu hỏi {index + 1}: {question.prompt}
+                    </label>
+                    <input
+                      id={`reading-${question.id}`}
+                      type="text"
+                      value={answers[question.id] || ''}
+                      onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                      placeholder="Câu trả lời..."
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none"
+                    />
+                  </div>
+                ))}
+                <PracticeScoreAction
+                  onScore={() => handleScorePractice('READING')}
+                  score={practiceScore}
+                  error={practiceScoreError}
+                />
               </div>
             )}
 
             {skill === 'WRITING' && (
               <div className="space-y-4">
-                <div className="p-4 bg-amber-500/5 rounded-xl border border-amber-500/20 text-sm space-y-1">
-                  <h4 className="font-medium text-amber-800 dark:text-gold-300">Writing Task Prompt:</h4>
+                <div className="p-4 bg-gold-500/10 rounded-xl border border-gold-500/30 text-sm space-y-1">
+                  <h4 className="font-medium text-gold-700 dark:text-gold-300">Writing Task Prompt:</h4>
                   <p className="text-slate-700 dark:text-slate-300">
                     Some people believe that university education should focus on graduate employability, while others argue it should focus on academic theory. Discuss both views and give your opinion.
                   </p>
@@ -347,20 +384,30 @@ export default function MockTestPage() {
 
             {skill === 'SPEAKING' && (
               <div className="space-y-6 text-center py-6">
-                <div className="max-w-md mx-auto p-4 bg-indigo-500/5 rounded-xl border border-indigo-500/20 space-y-2">
-                  <h4 className="font-medium text-indigo-700 dark:text-indigo-300">Speaking Part 2 Cue Card</h4>
+                <div className="max-w-md mx-auto p-4 bg-navy-900/40 rounded-xl border border-gold-500/30 space-y-2">
+                  <h4 className="font-medium text-gold-700 dark:text-gold-300">Speaking Part 2 Cue Card</h4>
                   <p className="text-sm text-slate-700 dark:text-slate-300">
                     Describe an important decision you made in your academic or professional life. You should say what it was, why you made it, and what the result was.
                   </p>
                 </div>
 
-                <div className="space-y-3">
-                  <div className="w-16 h-16 mx-auto rounded-full bg-red-500/10 text-red-500 flex items-center justify-center animate-pulse">
-                    <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <p className="text-xs text-slate-500">Mic đang hoạt động và ghi âm bài nói của bạn.</p>
+                <div className="max-w-md mx-auto space-y-2 text-left">
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                    {SAMPLE_SPEAKING.sttNote} Phần thi thử này vẫn lưu câu trả lời đã gõ.
+                  </p>
+                  <label className="block space-y-1.5" htmlFor="mock-speaking-transcript">
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Transcript luyện tập
+                    </span>
+                    <textarea
+                      id="mock-speaking-transcript"
+                      rows={6}
+                      value={answers['transcript'] || ''}
+                      onChange={(e) => handleAnswerChange('transcript', e.target.value)}
+                      placeholder="Nhập transcript bài nói..."
+                      className="w-full p-4 text-sm font-sans rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none resize-y"
+                    />
+                  </label>
                 </div>
               </div>
             )}
@@ -381,7 +428,24 @@ export default function MockTestPage() {
             )}
           </div>
         </div>
+        </ExamHall>
       </div>
     </MockTestShell>
+  )
+}
+
+function PracticeScoreAction({ onScore, score, error }) {
+  return (
+    <div className="space-y-2 pt-2">
+      <Button variant="secondary" size="sm" onClick={onScore}>
+        Chấm phần luyện tập
+      </Button>
+      {error ? <p className="text-xs text-red-500">{error}</p> : null}
+      {score ? (
+        <p className="text-sm text-slate-700 dark:text-slate-200">
+          Đúng {score.correct}/{score.total}. {score.note}
+        </p>
+      ) : null}
+    </div>
   )
 }

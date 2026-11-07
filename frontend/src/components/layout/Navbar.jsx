@@ -16,6 +16,7 @@ const links = [
   { key: 'navVocabulary', label: 'Từ vựng', to: '/vocabulary' },
   { key: 'navTutor', label: 'Én', to: '/#ai-tutor' },
   { key: 'navProgress', label: 'Tiến độ', to: '/#progress' },
+  { key: 'navResearch', label: 'Thí nghiệm', to: '/research' },
 ]
 
 function isAnchorActive(link, location) {
