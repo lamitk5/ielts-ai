@@ -178,7 +178,7 @@ export function SpeakingRoom({
         </div>
 
         <p className="speaking-boundary">
-          STT chưa được cấu hình — bạn vẫn có thể lưu input văn bản, không tạo transcript hay band giả.
+          Bạn có thể ghi âm trực tiếp ở Speaking Studio hoặc nhập bản nháp văn bản để lưu — hệ thống không tạo band giả.
         </p>
 
         {errorMessage ? (

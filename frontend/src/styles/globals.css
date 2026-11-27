@@ -3108,7 +3108,7 @@ input:focus-visible {
 }
 
 .site-footer {
-  padding: 2.5rem 0 2rem;
+  padding: 2.5rem clamp(1rem, 8vw, 6.5rem) 2rem 1rem;
   border-top: 1px solid rgba(229, 201, 130, 0.09);
 }
 
@@ -6229,4 +6229,37 @@ input:focus-visible {
 .research-speaking { display: grid; gap: 0.45rem; }
 @media (max-width: 760px) {
   .research-page { width: min(100% - 1.25rem, 980px); padding-top: 2.5rem; }
+}
+
+/* Speaking prompt picker */
+.speaking-prompt-picker {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1.25rem;
+}
+
+.speaking-prompt-option {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-interactive);
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.speaking-prompt-option strong {
+  color: var(--gold-light);
+  margin-right: 0.5rem;
+}
+
+.speaking-prompt-option[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--text-primary);
+}
+
+.speaking-prompt-option:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
 }

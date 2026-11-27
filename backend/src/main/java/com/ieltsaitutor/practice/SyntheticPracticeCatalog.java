@@ -77,10 +77,15 @@ public class SyntheticPracticeCatalog {
                                 new PracticeParagraph("reading-foundation-01-p2",
                                         "After two weeks, researchers compared written summaries. Participants who used spaced retrieval produced more accurate summaries than those who reread the text only once.")))),
                 new PracticeSet("listening-foundation-01", "Listening", "Listening foundation",
-                        "Bộ câu hỏi Listening thuộc project-owned content; audio hiện chưa được cấu hình.", List.of(
+                        "Bài luyện Listening nền tảng (kèm lời thoại hội thoại thư viện để làm quen câu hỏi thông tin ngắn).", List.of(
                                 new PracticeQuestion("listening-q1", "What time does the library open?",
                                         List.of("7:30", "8:00", "8:30", "9:00"), "B", "The library opens at 8:00."),
                                 new PracticeQuestion("listening-q2", "Which room is reserved?",
-                                        List.of("Room 2", "Room 4", "Room 6", "Room 8"), "C", "Room 6 is reserved."))));
+                                        List.of("Room 2", "Room 4", "Room 6", "Room 8"), "C", "Room 6 is reserved.")),
+                        new PracticePassage("Library Orientation — Opening Hours & Room Booking", List.of(
+                                new PracticeParagraph("listening-foundation-01-p1",
+                                        "Librarian: Good morning and welcome to the campus library desk. From Monday to Friday, the main reading hall opens at 8:00, although the front cafe starts serving half an hour earlier at 7:30."),
+                                new PracticeParagraph("listening-foundation-01-p2",
+                                        "Student: Thanks! We booked a quiet seminar room for our first-year study group. Librarian: Let me check the timetable — Room 4 is under maintenance today, so Room 6 is reserved for your group on the second floor.")))));
     }
 }

@@ -9,3 +9,43 @@ sources:
     rightsStatus: PENDING_REVIEW
     rightsNote: Project-owned sample content for local ingestion verification.
     sourceType: PROJECT_CREATED
+  - file: listening-curriculum-guide.txt
+    title: IELTS Listening Official Format, Band Benchmarks and Strategy Guide
+    author: IELTS AI Tutor project
+    organization: IELTS AI Tutor
+    version: '1'
+    language: en
+    skill: LISTENING
+    rightsStatus: PENDING_REVIEW
+    rightsNote: Project-created pedagogical guide synthesized from public IELTS format specifications.
+    sourceType: PROJECT_CREATED
+  - file: reading-curriculum-guide.txt
+    title: IELTS Academic Reading Official Format, Question Types and Strategy Guide
+    author: IELTS AI Tutor project
+    organization: IELTS AI Tutor
+    version: '1'
+    language: en
+    skill: READING
+    rightsStatus: PENDING_REVIEW
+    rightsNote: Project-created pedagogical guide synthesized from public IELTS Academic format specifications.
+    sourceType: PROJECT_CREATED
+  - file: writing-curriculum-guide.txt
+    title: IELTS Academic Writing Rubric Criteria (Task 1 & Task 2) and Blueprint Guide
+    author: IELTS AI Tutor project
+    organization: IELTS AI Tutor
+    version: '1'
+    language: en
+    skill: WRITING
+    rightsStatus: PENDING_REVIEW
+    rightsNote: Project-created pedagogical guide aligned with public IELTS Writing assessment criteria.
+    sourceType: PROJECT_CREATED
+  - file: speaking-curriculum-guide.txt
+    title: IELTS Speaking Parts 1-3 Rubric, Phonetics, Prosody and Strategy Guide
+    author: IELTS AI Tutor project
+    organization: IELTS AI Tutor
+    version: '1'
+    language: en
+    skill: SPEAKING
+    rightsStatus: PENDING_REVIEW
+    rightsNote: Project-created pedagogical guide aligned with public IELTS Speaking assessment criteria.
+    sourceType: PROJECT_CREATED

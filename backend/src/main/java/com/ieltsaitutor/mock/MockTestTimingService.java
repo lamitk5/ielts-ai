@@ -42,11 +42,15 @@ public class MockTestTimingService {
     }
 
     public boolean isExpired(MockTestSession session) {
+        if (session.status() == MockTestSessionStatus.PAUSED || session.status().isTerminal()) return false;
         if (session.expiresAt() == null) return false;
         return clock.instant().isAfter(session.expiresAt());
     }
 
     public int calculateRemainingSeconds(MockTestSession session) {
+        if (session.status() == MockTestSessionStatus.PAUSED || session.status().isTerminal()) {
+            return Math.max(0, session.totalTimeLimitSeconds() - session.elapsedSeconds());
+        }
         if (session.expiresAt() == null) return session.totalTimeLimitSeconds();
         Instant now = clock.instant();
         long diff = Duration.between(now, session.expiresAt()).getSeconds();
@@ -54,9 +58,20 @@ public class MockTestTimingService {
     }
 
     public int calculateElapsedSeconds(MockTestSession session) {
+        // Freeze elapsed time whenever the session is paused or already ended.
+        if (session.status() == MockTestSessionStatus.PAUSED || session.status().isTerminal()) {
+            return Math.min(session.totalTimeLimitSeconds(), Math.max(0, session.elapsedSeconds()));
+        }
         if (session.startedAt() == null) return session.elapsedSeconds();
         Instant now = clock.instant();
-        long diff = Duration.between(session.startedAt(), now).getSeconds();
-        return (int) Math.min(session.totalTimeLimitSeconds(), Math.max(session.elapsedSeconds(), diff));
+        long elapsed;
+        if (session.elapsedSeconds() > 0 && session.updatedAt() != null) {
+            long sinceResume = Math.max(0, Duration.between(session.updatedAt(), now).getSeconds());
+            elapsed = session.elapsedSeconds() + sinceResume;
+        } else {
+            long diff = Duration.between(session.startedAt(), now).getSeconds();
+            elapsed = Math.max(session.elapsedSeconds(), diff);
+        }
+        return (int) Math.min(session.totalTimeLimitSeconds(), Math.max(0, elapsed));
     }
 }

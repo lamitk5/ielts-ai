@@ -101,7 +101,7 @@ describe('Task 1: Speaking Room Components & Text Submission', () => {
     expect(screen.getByRole('img', { name: /sóng âm microphone cục bộ/i })).toHaveClass('local-visualizer-editorial')
 
     // Truthful boundary note is present
-    expect(screen.getByText(/STT chưa được cấu hình/i)).toBeInTheDocument()
+    expect(screen.getByText(/không tạo band giả/i)).toBeInTheDocument()
 
     const textarea = screen.getByLabelText(/Câu trả lời văn bản/i)
     await user.type(textarea, 'I really enjoy reading fiction books.')

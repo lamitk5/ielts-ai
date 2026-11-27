@@ -1,0 +1,37 @@
+IELTS SPEAKING — CURRICULUM, RUBRIC FRAMEWORK, PHONETICS & STRATEGY GUIDE
+Source Type: Project-created pedagogical synthesis aligned with publicly published IELTS Speaking specifications.
+Notice: Original instructional text; AI/acoustic scores are practice estimates, never official examiner scores.
+
+1. OFFICIAL INTERVIEW STRUCTURE (11–14 MINUTES, 3 PARTS)
+- Part 1: Introduction & Interview (4–5 minutes)
+  - Familiar everyday topics: work/studies, hometown, accommodation, reading, transport, food, daily habits, technology.
+  - Target length: 2–4 natural sentences per question (direct answer + brief reason or specific detail). Avoid one-word replies and avoid memorized 1-minute speeches.
+- Part 2: Individual Long Turn / Cue Card (3–4 minutes total)
+  - 1 minute preparation time (notes allowed) followed by 1–2 minutes uninterrupted speaking on a task card ("Describe a...", 3–4 guiding prompts ending with an explanation of feeling or significance).
+  - Tip: Cover the context quickly (~25 seconds) so you spend the majority of the 2 minutes developing the "how/why" story, specific actions, and outcome/reflection.
+- Part 3: Two-way Discussion (4–5 minutes)
+  - Abstract, analytical questions linked thematically to Part 2 (societal trends, causes, comparisons across generations, policy evaluation, future predictions).
+  - Target structure: Clear claim -> analytical reason -> concrete societal example or contrast ("For instance, in dense metropolitan areas... whereas in smaller towns...").
+
+2. FOUR PUBLIC ASSESSMENT CRITERIA (25% EACH)
+1) Fluency and Coherence (FC):
+   - Speaks at length without noticeable effort or loss of coherence. Note the distinction between content-search hesitation (briefly thinking about an abstract Part 3 idea, which is natural) and language-search hesitation (pausing mid-clause every few words to hunt for basic grammar/words). Avoid overusing filler sounds ("um, uh, er") and mechanical discourse markers.
+2) Lexical Resource (LR):
+   - Flexible topic vocabulary, natural spoken collocations and phrasal expressions ("cut down on commuting", "strike a balance", "steep learning curve"), and ability to paraphrase smoothly when a specific word does not come to mind.
+3) Grammatical Range and Accuracy (GRA):
+   - Accurate tense switching (especially past narrative tenses in Part 2, habitual present in Part 1, modals/conditionals/comparatives in Part 3) alongside subordinate and relative clauses.
+4) Pronunciation (P):
+   - Intelligibility across four phonological layers:
+     a. Individual phonemes & final consonants: Clearly articulating word-final stops and fricatives (/s/, /z/, /t/, /d/, /k/, /v/, /θ/) which also carry grammatical meaning (plurals, third-person -s, past -ed).
+     b. Word stress: Placing primary stress on the right syllable (e.g., pho-TOG-ra-phy vs. PHO-to-graph; e-co-NOM-ic vs. e-CON-o-my).
+     c. Sentence stress & rhythm (stress-timing): Stressing content words (nouns, main verbs, adjectives, negatives) while reducing function words ("to", "for", "of", "and") to weak schwa /ə/ forms.
+     d. Intonation (pitch movement): Falling tone at the end of finished statements; slight continuation rise between clauses or list items; clear contrast between stressed and unstressed syllables.
+        (Local acoustic benchmark in IELTS AI Tutor: pitch range < 4 semitones is flagged by Praat DSP as monotone for practice feedback, separate from official examiner scoring.)
+
+VERIFIED OFFICIAL PUBLIC REFERENCES
+- IELTS Test Format: https://www.ielts.org/en-us/about-ielts/ielts-test-format
+- IELTS Scoring in Detail & Band Descriptors: https://www.ielts.org/en-us/about-ielts/ielts-scoring-in-detail
+- IELTS Official Sample Test Questions: https://www.ielts.org/en-us/for-test-takers/sample-test-questions
+- British Council Free Practice Tests: https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-practice-tests
+- British Council Preparation Hub: https://takeielts.britishcouncil.org/take-ielts/prepare
+

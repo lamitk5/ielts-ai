@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -24,23 +25,49 @@ public class WritingAssessmentService {
     private final WritingRepository repository;
     private final ObjectMapper objectMapper;
     private final LearningEvidencePipeline evidence;
+    private final LocalWritingAssessor localAssessor;
+    private final boolean localFirst;
 
     public WritingAssessmentService(AiProvider provider, WritingRepository repository) {
-        this(provider, repository, new ObjectMapper(), null);
+        this(provider, repository, new ObjectMapper(), null, null, false);
     }
 
     public WritingAssessmentService(AiProvider provider, WritingRepository repository, ObjectMapper objectMapper) {
-        this(provider, repository, objectMapper, null);
+        this(provider, repository, objectMapper, null, null, false);
     }
 
-    @Autowired
     public WritingAssessmentService(AiProvider provider, WritingRepository repository, LearningEvidencePipeline evidence) {
-        this(provider, repository, new ObjectMapper(), evidence);
+        this(provider, repository, new ObjectMapper(), evidence, null, false);
     }
 
     public WritingAssessmentService(AiProvider provider, WritingRepository repository, ObjectMapper objectMapper,
             LearningEvidencePipeline evidence) {
-        this.provider = provider; this.repository = repository; this.objectMapper = objectMapper; this.evidence = evidence;
+        this(provider, repository, objectMapper, evidence, null, false);
+    }
+
+    @Autowired
+    public WritingAssessmentService(
+            AiProvider provider,
+            WritingRepository repository,
+            @Autowired(required = false) LearningEvidencePipeline evidence,
+            @Autowired(required = false) LocalWritingAssessor localAssessor,
+            @Value("${writing.assessment.local-first:true}") boolean localFirst) {
+        this(provider, repository, new ObjectMapper(), evidence, localAssessor, localFirst);
+    }
+
+    private WritingAssessmentService(
+            AiProvider provider,
+            WritingRepository repository,
+            ObjectMapper objectMapper,
+            LearningEvidencePipeline evidence,
+            LocalWritingAssessor localAssessor,
+            boolean localFirst) {
+        this.provider = provider;
+        this.repository = repository;
+        this.objectMapper = objectMapper;
+        this.evidence = evidence;
+        this.localAssessor = localAssessor;
+        this.localFirst = localFirst;
     }
 
     public WritingAssessment assess(UUID userId, String taskId, String responseText) {
@@ -73,16 +100,30 @@ public class WritingAssessmentService {
     private WritingAssessment evaluate(UUID userId, String taskId, String responseText, boolean persist) {
         String taskType = taskType(taskId);
         if (taskType == null) return unavailable(userId, taskId);
+        if (localFirst && localAssessor != null) {
+            return persistIfNeeded(userId, taskId, localAssessor.assess(userId, taskId, taskType, responseText), persist);
+        }
         try {
             AiChatResult result = provider.chat(new AiChatCommand(
                     assessmentPrompt(responseText),
                     new AiChatContext("WRITING", null, taskId, null, taskType, null, responseText, null, taskId),
                     List.of()));
-            if (!"ANSWERED".equals(result.status())) return persistIfNeeded(userId, taskId, unavailable(userId, taskId, responseText), persist);
+            if (!"ANSWERED".equals(result.status())) {
+                WritingAssessment fallback = localAssessor != null
+                        ? localAssessor.assess(userId, taskId, taskType, responseText)
+                        : unavailable(userId, taskId, responseText);
+                return persistIfNeeded(userId, taskId, fallback, persist);
+            }
             WritingAssessment assessment = parse(userId, taskId, responseText, result.answer());
+            if ("UNAVAILABLE".equals(assessment.status()) && localAssessor != null) {
+                assessment = localAssessor.assess(userId, taskId, taskType, responseText);
+            }
             return persistIfNeeded(userId, taskId, assessment, persist);
         } catch (RuntimeException exception) {
-            return persistIfNeeded(userId, taskId, unavailable(userId, taskId, responseText), persist);
+            WritingAssessment fallback = localAssessor != null
+                    ? localAssessor.assess(userId, taskId, taskType, responseText)
+                    : unavailable(userId, taskId, responseText);
+            return persistIfNeeded(userId, taskId, fallback, persist);
         }
     }
 

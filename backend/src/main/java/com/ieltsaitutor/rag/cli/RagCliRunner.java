@@ -24,7 +24,10 @@ public class RagCliRunner implements CommandLineRunner {
     @Autowired
     public RagCliRunner(DocumentIngestionService ingestion, RagCliProperties properties) {
         this.ingestion = ingestion;
-        this.parser = new RagManifestParser(Path.of("backend/rag-data/files"));
+        Path filesRoot = Files.isDirectory(Path.of("backend/rag-data/files"))
+                ? Path.of("backend/rag-data/files")
+                : Path.of("rag-data/files");
+        this.parser = new RagManifestParser(filesRoot);
         this.properties = properties;
     }
 
@@ -37,7 +40,10 @@ public class RagCliRunner implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (!"ingest".equalsIgnoreCase(properties.getCli())) return;
-        if (ingest(Path.of(properties.getManifest())) != 0) throw new IllegalStateException("RAG manifest ingestion failed");
+        Path manifest = Files.isRegularFile(Path.of(properties.getManifest()))
+                ? Path.of(properties.getManifest())
+                : Path.of("rag-data/manifest.yml");
+        if (ingest(manifest) != 0) throw new IllegalStateException("RAG manifest ingestion failed");
     }
 
     public int ingest(Path manifest) {

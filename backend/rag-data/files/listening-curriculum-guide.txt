@@ -1,0 +1,55 @@
+IELTS LISTENING — CURRICULUM, FORMAT SPECIFICATION & STRATEGY GUIDE
+Source Type: Project-created pedagogical synthesis based on publicly published IELTS format rules.
+Notice: Original instructional text; does not reproduce copyrighted Cambridge or test-partner exam papers.
+
+1. OFFICIAL EXAM STRUCTURE & TIMING
+- Duration: Approximately 30 minutes of audio (played ONCE only).
+  - Computer-delivered IELTS: 2 minutes at the end to review answers directly on screen.
+  - Paper-based IELTS: 10 minutes at the end to transfer answers onto the answer sheet.
+- Total items: 40 questions across 4 parts (10 questions per part, 1 mark per correct item, no negative marking).
+- Progression of contexts and difficulty:
+  - Part 1: Transactional conversation between two speakers in an everyday social context (e.g., booking accommodation, enrolling in a community course, reporting lost property). Tests accurate capture of names, spelled words, dates, times, prices, postcodes, and basic conditions.
+  - Part 2: Monologue in an everyday social context (e.g., guided tour of a museum or park, orientation talk for volunteers, overview of sports centre facilities). Frequently tests plan/map labelling, multiple choice, and matching.
+  - Part 3: Discussion among two to four speakers in an academic or training context (e.g., two university students and a tutor reviewing research methodology, division of project duties, or literature sources). Tests tracking speaker agreement, attitude, and changing plans.
+  - Part 4: Continuous academic monologue/lecture on a general-interest academic subject (e.g., urban ecology, marine acoustics, sleep consolidation, history of cartography). No mid-section pause in computer-delivered format; tests sustained note/summary completion and signpost tracking.
+
+2. STANDARD RAW SCORE TO BAND BENCHMARKS (APPROXIMATE)
+- 39–40 correct: Band 9.0
+- 37–38 correct: Band 8.5
+- 35–36 correct: Band 8.0
+- 32–34 correct: Band 7.5
+- 30–31 correct: Band 7.0
+- 26–29 correct: Band 6.5
+- 23–25 correct: Band 6.0
+- 18–22 correct: Band 5.5
+- 16–17 correct: Band 5.0
+
+3. MAJOR QUESTION TYPES & EXECUTION RULES
+- Form / Note / Table / Flow-chart / Summary Completion:
+  - Obey word-and-number limits strictly (e.g., "ONE WORD AND/OR A NUMBER", "NO MORE THAN TWO WORDS"). Writing three words when the limit is two scores zero even if the key noun is present.
+  - Copy the exact word heard in the recording without changing grammatical form unless required, and verify singular vs. plural agreement with surrounding text.
+- Plan / Map / Diagram Labelling:
+  - Locate the starting point ("You are here" / "Main Entrance") and compass directions (north, south, east, west) during preview time.
+  - Track directional prepositions: "just past", "opposite", "adjacent to", "at the far end of", "on the corner of".
+- Multiple Choice & Matching:
+  - Speakers typically mention words from ALL options (A, B, and C). Eliminate distractors based on tense, negation, or speaker concession ("We initially considered..., however...").
+
+4. DISTRACTOR PATTERNS & TRAPS
+- Self-correction trap: Speaker states an initial detail ("Let's meet on Tuesday at 2:30 — oh wait, the lab is closed then, make it Thursday at 3:00").
+- Number similarity trap: Teens vs. tens (14 vs. 40, 15 vs. 50 — listen for stress on the final syllable "-TEEN" vs. first syllable "FOR-ty").
+- Agreement trap in Part 3: Student A proposes an idea; Student B partially agrees ("That's worth looking into, though our sample size might be too small"). Only count an option as agreed if both reach consensus.
+- Synonym paraphrase: The question stem says "the main drawback", while the lecturer says "the principal limitation".
+
+5. LESSON DRILL PROTOCOL (30-SECOND PREVIEW METHOD)
+Step 1: Check the word limit in capital letters first.
+Step 2: Underline content anchors in stems (nouns, verbs, qualifiers like "currently", "initially", "both").
+Step 3: Predict grammatical slot + semantic category for each blank (e.g., plural noun, day of week, adjective describing cost).
+Step 4: Keep eyes on BOTH the current question and the next question so missing one answer never causes losing the rest of the section.
+
+VERIFIED OFFICIAL PUBLIC REFERENCES
+- IELTS Test Format: https://www.ielts.org/en-us/about-ielts/ielts-test-format
+- IELTS Scoring in Detail & Band Descriptors: https://www.ielts.org/en-us/about-ielts/ielts-scoring-in-detail
+- IELTS Official Sample Test Questions: https://www.ielts.org/en-us/for-test-takers/sample-test-questions
+- British Council Free Practice Tests: https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-practice-tests
+- British Council Preparation Hub: https://takeielts.britishcouncil.org/take-ielts/prepare
+

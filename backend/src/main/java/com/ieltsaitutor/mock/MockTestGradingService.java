@@ -5,7 +5,10 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,19 +17,38 @@ import org.springframework.stereotype.Service;
 import com.ieltsaitutor.results.LearnerResult;
 import com.ieltsaitutor.results.LearnerResultService;
 import com.ieltsaitutor.results.ResultStatus;
+import com.ieltsaitutor.speaking.assessment.SpeakingContentScorer;
+import com.ieltsaitutor.speaking.assessment.SpeakingGrammarAnalyzer;
+import com.ieltsaitutor.writing.LocalWritingAssessor;
+import com.ieltsaitutor.writing.WritingAssessment;
 
 @Service
 public class MockTestGradingService {
 
     private final MockTestService mockTestService;
     private final LearnerResultService learnerResultService;
+    private final MockTestLocalDraftStore localDraftStore;
+    private final LocalWritingAssessor localWritingAssessor;
+    private final SpeakingGrammarAnalyzer grammarAnalyzer;
+
+    public MockTestGradingService(
+            MockTestService mockTestService,
+            LearnerResultService learnerResultService) {
+        this(mockTestService, learnerResultService, null, null, null);
+    }
 
     @Autowired
     public MockTestGradingService(
             MockTestService mockTestService,
-            @Autowired(required = false) LearnerResultService learnerResultService) {
+            @Autowired(required = false) LearnerResultService learnerResultService,
+            @Autowired(required = false) MockTestLocalDraftStore localDraftStore,
+            @Autowired(required = false) LocalWritingAssessor localWritingAssessor,
+            @Autowired(required = false) SpeakingGrammarAnalyzer grammarAnalyzer) {
         this.mockTestService = Objects.requireNonNull(mockTestService, "mockTestService must not be null");
         this.learnerResultService = learnerResultService;
+        this.localDraftStore = localDraftStore;
+        this.localWritingAssessor = localWritingAssessor;
+        this.grammarAnalyzer = grammarAnalyzer;
     }
 
     public MockTestResult getResult(UUID userId, UUID sessionId) {
@@ -60,6 +82,22 @@ public class MockTestGradingService {
                 } catch (Exception ex) {
                     statusMsg = "Không thể tải kết quả phần thi: " + ex.getMessage();
                     hasFailed = true;
+                }
+            } else if (localDraftStore != null) {
+                Optional<Map<String, String>> draftOpt = localDraftStore.find(session.id(), section.sectionOrder());
+                if (draftOpt.isPresent() || section.status() == MockTestSectionStatus.COMPLETED) {
+                    learnerResult = gradeLocalMockSection(userId, session, section, draftOpt.orElse(Map.of()));
+                    if (learnerResult != null && learnerResult.resultStatus() == ResultStatus.READY) {
+                        hasReady = true;
+                        Double band = extractBand(learnerResult);
+                        if (band != null) {
+                            validBands.add(band);
+                        }
+                    } else {
+                        statusMsg = "Phần thi chưa có câu trả lời để chấm điểm.";
+                    }
+                } else if (section.status() == MockTestSectionStatus.NOT_STARTED) {
+                    statusMsg = "Phần thi chưa hoàn thành";
                 }
             } else if (section.status() == MockTestSectionStatus.NOT_STARTED) {
                 statusMsg = "Phần thi chưa hoàn thành";
@@ -124,6 +162,111 @@ public class MockTestGradingService {
         if (lr.aiEvaluation() != null && lr.aiEvaluation().estimatedBand() != null) return lr.aiEvaluation().estimatedBand();
         if (lr.humanReview() != null && lr.humanReview().overallBand() != null) return lr.humanReview().overallBand();
         return null;
+    }
+
+    private LearnerResult gradeLocalMockSection(
+            UUID userId,
+            MockTestSession session,
+            MockTestSection section,
+            Map<String, String> answers) {
+        String skill = section.skill() == null ? "" : section.skill().toUpperCase(Locale.ROOT);
+        Instant now = session.completedAt() != null ? session.completedAt() : Instant.now();
+        return switch (skill) {
+            case "LISTENING" -> gradeSampleListening(section, answers, now, session.elapsedSeconds());
+            case "READING" -> gradeSampleReading(section, answers, now, session.elapsedSeconds());
+            case "WRITING" -> gradeLocalWriting(userId, section, answers, now, session.elapsedSeconds());
+            case "SPEAKING" -> gradeLocalSpeaking(section, answers, now, session.elapsedSeconds());
+            default -> null;
+        };
+    }
+
+    private LearnerResult gradeSampleListening(MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
+        int score = 0;
+        if (norm(answers.get("q1")).contains("tuesday")) score++;
+        String q2 = norm(answers.get("q2"));
+        if (q2.contains("9:30") || q2.contains("9.30") || q2.contains("nine thirty")) score++;
+        String q3 = norm(answers.get("q3"));
+        if (q3.contains("14") || q3.contains("fourteen")) score++;
+        if (norm(answers.get("q4")).contains("student card")) score++;
+        double band = objectiveBand(score, 4);
+        BigDecimal acc = BigDecimal.valueOf(score / 4.0).setScale(2, RoundingMode.HALF_UP);
+        return new LearnerResult(
+                section.id(), "LISTENING", section.practiceId(), section.practiceVersionId(),
+                "GRADED", ResultStatus.READY, submittedAt, elapsed, score, 4, acc, band,
+                "Band ước lượng", MockTestResult.DEFAULT_AI_DISCLAIMER, null, null,
+                List.of(), List.of(), null, List.of(), null);
+    }
+
+    private LearnerResult gradeSampleReading(MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
+        int score = 0;
+        if ("true".equals(norm(answers.get("q1")))) score++;
+        if ("false".equals(norm(answers.get("q2")))) score++;
+        if ("true".equals(norm(answers.get("q3")))) score++;
+        if ("not given".equals(norm(answers.get("q4")))) score++;
+        double band = objectiveBand(score, 4);
+        BigDecimal acc = BigDecimal.valueOf(score / 4.0).setScale(2, RoundingMode.HALF_UP);
+        return new LearnerResult(
+                section.id(), "READING", section.practiceId(), section.practiceVersionId(),
+                "GRADED", ResultStatus.READY, submittedAt, elapsed, score, 4, acc, band,
+                "Band ước lượng", MockTestResult.DEFAULT_AI_DISCLAIMER, null, null,
+                List.of(), List.of(), null, List.of(), null);
+    }
+
+    private LearnerResult gradeLocalWriting(UUID userId, MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
+        String essay = answers.getOrDefault("essay", "");
+        if (essay == null || essay.isBlank()) {
+            essay = answers.values().stream().filter(v -> v != null && !v.isBlank()).findFirst().orElse("");
+        }
+        LocalWritingAssessor assessor = localWritingAssessor != null ? localWritingAssessor : new LocalWritingAssessor(grammarAnalyzer);
+        WritingAssessment assessed = assessor.assess(userId, "task-2-mock-01", "TASK_2", essay);
+        Double band = essay.isBlank() ? 4.0 : assessed.overallBandEstimate();
+        LearnerResult.EvaluationSummary eval = new LearnerResult.EvaluationSummary(
+                UUID.randomUUID(), 1, band, assessed.criteria(), assessed.strengths(), assessed.issues(),
+                assessed.suggestions(), assessed.suggestions(), "LOCAL_LANGUAGETOOL", "GRADED",
+                LocalWritingAssessor.LOCAL_DISCLAIMER, submittedAt);
+        return new LearnerResult(
+                section.id(), "WRITING", section.practiceId(), section.practiceVersionId(),
+                "GRADED", ResultStatus.READY, submittedAt, elapsed, null, null, null, band,
+                "Band ước lượng", LocalWritingAssessor.LOCAL_DISCLAIMER, eval, null,
+                List.of(), List.of(), null, List.of(), null);
+    }
+
+    private LearnerResult gradeLocalSpeaking(MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
+        String transcript = answers.getOrDefault("transcript", "");
+        if (transcript == null || transcript.isBlank()) {
+            transcript = answers.values().stream().filter(v -> v != null && !v.isBlank()).findFirst().orElse("");
+        }
+        SpeakingGrammarAnalyzer.GrammarReport grammar = (grammarAnalyzer != null && !transcript.isBlank())
+                ? grammarAnalyzer.analyze(transcript) : null;
+        SpeakingContentScorer.ContentScore scored = SpeakingContentScorer.score(
+                "PART_2",
+                "Describe a useful decision you made about your studies.",
+                transcript,
+                null,
+                grammar);
+        Double band = scored.overall() != null ? scored.overall() : 4.0;
+        LearnerResult.SpeakingSummary summary = new LearnerResult.SpeakingSummary(
+                section.id(), section.practiceId(), transcript.isBlank() ? "NO_SPEECH" : "PROCESSED",
+                transcript, "local-mock-transcript", false);
+        return new LearnerResult(
+                section.id(), "SPEAKING", section.practiceId(), section.practiceVersionId(),
+                "GRADED", ResultStatus.READY, submittedAt, elapsed, null, null, null, band,
+                "Band ước lượng", SpeakingContentScorer.DISCLAIMER, null, null,
+                List.of(), List.of(), summary, List.of(), null);
+    }
+
+    private static double objectiveBand(int score, int total) {
+        if (total <= 0) return 4.0;
+        double ratio = score / (double) total;
+        if (ratio >= 1.0) return 8.0;
+        if (ratio >= 0.75) return 7.0;
+        if (ratio >= 0.5) return 6.0;
+        if (ratio >= 0.25) return 5.0;
+        return 4.0;
+    }
+
+    private static String norm(String raw) {
+        return raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
     }
 
     private double roundToIeltsBand(double raw) {

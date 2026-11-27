@@ -41,9 +41,7 @@ public class WritingController {
 
     @GetMapping("/tasks")
     public List<WritingTask> tasks() {
-        return List.of(
-                new WritingTask("task-1-academic-01", "TASK_1", "Academic Task 1", "Summarise the information in a chart or process.", 150),
-                new WritingTask("task-2-opinion-01", "TASK_2", "Essay Task 2", "Discuss both views and give your own opinion.", 250));
+        return WritingTaskBank.all();
     }
 
     @PostMapping("/submissions")

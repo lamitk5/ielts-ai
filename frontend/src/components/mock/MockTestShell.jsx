@@ -20,52 +20,55 @@ export default function MockTestShell({
   const isLastSection = session?.sections ? currentSectionIndex >= session.sections.length - 1 : false
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-navy-950 text-slate-900 dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[var(--background,#060b16)] text-[var(--text,#f5f7fa)] flex flex-col font-sans">
       {/* Top Header Bar */}
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-navy-900/80 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 shadow-sm">
+      <header className="sticky top-0 z-40 bg-[var(--surface,#0c1424)]/95 backdrop-blur-md border-b border-[var(--border,rgba(229,201,130,0.18))] px-4 sm:px-6 py-2.5 shadow-lg">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          {/* Left: Branding & Session meta */}
+          <div className="flex items-center gap-3 shrink-0">
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-serif text-lg md:text-xl font-bold text-navy-900 dark:text-gold-100">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-serif text-lg md:text-xl font-bold text-[var(--text,#f5f7fa)] tracking-tight">
                   IELTS Academic Mock Test
                 </h1>
-                <span className="inline-block px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-[rgba(207,174,103,0.18)] text-[var(--gold-light,#e5c982)] border border-[rgba(229,201,130,0.3)] whitespace-nowrap">
                   Thi thử mô phỏng AI
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Phiên làm bài: <span className="font-mono">{session?.id?.slice(0, 8)}...</span> • Kết quả ước lượng bởi AI
+              <p className="text-xs text-[var(--text-muted,#929cad)]">
+                Phiên làm bài: <span className="font-mono text-[var(--gold-light,#e5c982)]">{session?.id?.slice(0, 8)}...</span> • Kết quả ước lượng bởi AI
               </p>
             </div>
           </div>
 
-          {/* Center / Section Navigator */}
+          {/* Center: Quick Room Switcher */}
           {session?.sections && (
-            <MockSectionNavigator
-              sections={session.sections}
-              currentSectionIndex={currentSectionIndex}
-              onSelectSection={onSelectSection}
-              disabled={isPaused || isCompleted}
-            />
+            <div className="flex-1 max-w-xl mx-auto w-full md:w-auto overflow-x-auto">
+              <MockSectionNavigator
+                sections={session.sections}
+                currentSectionIndex={currentSectionIndex}
+                onSelectSection={onSelectSection}
+                disabled={isPaused || isCompleted}
+              />
+            </div>
           )}
 
-          {/* Right Controls: Timer, Autosave, Action */}
-          <div className="flex items-center gap-3 self-end md:self-auto">
+          {/* Right Controls: Autosave, Timer, Actions */}
+          <div className="flex items-center gap-2.5 shrink-0 self-end md:self-auto">
             {/* Autosave status indicator */}
-            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5" aria-live="polite">
+            <div className="text-xs text-[var(--text-muted,#929cad)] flex items-center gap-1.5 whitespace-nowrap" aria-live="polite">
               {isSaving ? (
-                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
+                <span className="inline-flex items-center gap-1 text-amber-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping" />
                   Đang lưu...
                 </span>
               ) : saveError ? (
-                <span className="text-red-500" title={saveError}>
+                <span className="text-red-400" title={saveError}>
                   Lỗi lưu nháp
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1 text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   Đã tự động lưu
                 </span>
               )}
@@ -110,7 +113,7 @@ export default function MockTestShell({
       </header>
 
       {/* Main Workspace Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 relative">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 md:p-6 relative">
         {children}
 
         {/* Pause Overlay Modal */}
@@ -119,18 +122,18 @@ export default function MockTestShell({
             role="dialog"
             aria-modal="true"
             aria-labelledby="pause-dialog-title"
-            className="fixed inset-0 z-50 bg-navy-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#060b16]/85 backdrop-blur-md flex items-center justify-center p-4"
           >
-            <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 md:p-8 max-w-md w-full text-center shadow-2xl space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="bg-[var(--surface,#0c1424)] border border-[rgba(229,201,130,0.35)] rounded-2xl p-6 md:p-8 max-w-md w-full text-center shadow-2xl space-y-4">
+              <div className="w-12 h-12 mx-auto rounded-full bg-[rgba(207,174,103,0.15)] text-[var(--gold-light,#e5c982)] flex items-center justify-center border border-[rgba(229,201,130,0.3)]">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <h2 id="pause-dialog-title" className="font-serif text-xl font-bold text-navy-900 dark:text-gold-100">
+              <h2 id="pause-dialog-title" className="font-serif text-xl font-bold text-[var(--text,#f5f7fa)]">
                 Bài thi thử đang tạm dừng
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300">
+              <p className="text-sm text-[var(--text-secondary,#b7c0cf)] leading-relaxed">
                 Đồng hồ đã tạm dừng và câu trả lời của bạn được lưu an toàn. Bạn có thể tiếp tục bất cứ lúc nào.
               </p>
               <div className="pt-2">

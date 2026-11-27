@@ -44,22 +44,22 @@ export default function MockTestTimer({
   const isUrgent = remaining <= 300 && remaining > 0
   const isCritical = remaining <= 60 && remaining > 0
 
-  let urgencyClass = 'text-navy-900 dark:text-gold-200'
+  let urgencyClass = 'text-[var(--gold-light,#e5c982)] border-[rgba(229,201,130,0.25)] bg-[rgba(207,174,103,0.08)]'
   if (isCritical) {
-    urgencyClass = 'text-red-600 dark:text-red-400 animate-pulse font-bold'
+    urgencyClass = 'text-red-400 border-red-500/40 bg-red-500/10 animate-pulse font-bold'
   } else if (isUrgent) {
-    urgencyClass = 'text-amber-600 dark:text-amber-400 font-semibold'
+    urgencyClass = 'text-amber-400 border-amber-500/40 bg-amber-500/10 font-semibold'
   }
 
   return (
     <div
-      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gold-500/20 bg-gold-500/5 ${urgencyClass} ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs sm:text-sm shadow-sm whitespace-nowrap ${urgencyClass} ${className}`.trim()}
       role="timer"
       aria-label={`Thời gian làm bài còn lại: ${formatTime(remaining)}`}
       aria-live="polite"
     >
       <svg
-        className="w-4 h-4 opacity-80"
+        className="w-4 h-4 opacity-85 shrink-0"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -72,11 +72,11 @@ export default function MockTestTimer({
           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
         />
       </svg>
-      <span className="font-mono text-sm tracking-wide">
+      <span className="font-mono tracking-wider font-semibold">
         {formatTime(remaining)}
       </span>
       {isPaused && (
-        <span className="text-xs uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300">
+        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold ml-1">
           Tạm dừng
         </span>
       )}

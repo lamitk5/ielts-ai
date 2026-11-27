@@ -28,14 +28,25 @@ public class MockTestController {
     private final MockTestService mockTestService;
     private final CanonicalSubmissionService submissionService;
     private final MockTestGradingService gradingService;
+    private final MockTestLocalDraftStore localDraftStore;
 
     public MockTestController(
             MockTestService mockTestService,
+            CanonicalSubmissionService submissionService,
+            MockTestGradingService gradingService) {
+        this(mockTestService, submissionService, gradingService, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public MockTestController(
+            MockTestService mockTestService,
             @org.springframework.beans.factory.annotation.Autowired(required = false) CanonicalSubmissionService submissionService,
-            @org.springframework.beans.factory.annotation.Autowired(required = false) MockTestGradingService gradingService) {
+            @org.springframework.beans.factory.annotation.Autowired(required = false) MockTestGradingService gradingService,
+            @org.springframework.beans.factory.annotation.Autowired(required = false) MockTestLocalDraftStore localDraftStore) {
         this.mockTestService = mockTestService;
         this.submissionService = submissionService;
         this.gradingService = gradingService;
+        this.localDraftStore = localDraftStore;
     }
 
     public record StartSessionRequest(String mockTestId) {}
@@ -160,11 +171,16 @@ public class MockTestController {
         }
 
         MockTestSection section = session.sections().get(sectionIndex);
+        Map<String, String> payload = request.answers() != null ? request.answers() : Map.of();
+        if (localDraftStore != null) {
+            localDraftStore.save(sessionId, section.sectionOrder(), payload);
+        }
+        mockTestService.markSectionInProgress(sessionId, section.sectionOrder());
         if (section.submissionId() == null || submissionService == null) {
             return new SubmissionDraftSnapshot(
-                    section.submissionId() != null ? section.submissionId() : UUID.randomUUID(),
+                    section.submissionId() != null ? section.submissionId() : section.id(),
                     principal.userId(),
-                    request.answers() != null ? request.answers() : Map.of(),
+                    payload,
                     request.expectedRevision() + 1,
                     request.idempotencyKey() != null ? request.idempotencyKey() : "draft-" + UUID.randomUUID(),
                     Instant.now()
@@ -174,7 +190,7 @@ public class MockTestController {
         return submissionService.autosave(
                 principal.userId(),
                 section.submissionId(),
-                request.answers(),
+                payload,
                 request.expectedRevision(),
                 request.idempotencyKey() != null ? request.idempotencyKey() : "draft-" + UUID.randomUUID()
         );

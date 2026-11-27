@@ -52,6 +52,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || path.startsWith("/api/ai/attachments")
                 || path.startsWith("/api/learning/drafts")
                 || path.matches("/api/practice/[^/]+/attempts") || path.startsWith("/api/practice/writing/submissions")
+                || ("POST".equals(request.getMethod()) && "/api/practice/papers/bank".equals(path))
                 || path.startsWith("/api/practice/speaking/attempts")
                 || path.startsWith("/api/admin/");
     }
@@ -64,14 +65,16 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     private boolean reject(HttpServletResponse response) throws IOException {
         response.setStatus(401);
-        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"error\":{\"code\":\"AUTH_UNAUTHORIZED\",\"message\":\"Đăng nhập để tiếp tục.\"}}");
         return false;
     }
 
     private boolean rejectForbidden(HttpServletResponse response) throws IOException {
         response.setStatus(403);
-        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"error\":{\"code\":\"AUTH_FORBIDDEN\",\"message\":\"Quyền quản trị viên là bắt buộc.\"}}");
         return false;
     }

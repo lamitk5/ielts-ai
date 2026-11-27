@@ -28,10 +28,7 @@ public class JdbcSpeakingRepository implements SpeakingRepository {
     @Override
     public List<SpeakingAttempt> findByUser(UUID userId) {
         return jdbc.query("SELECT * FROM speaking_attempts WHERE user_id=:userId ORDER BY created_at DESC",
-                new MapSqlParameterSource("userId", userId), (rs, row) -> new SpeakingAttempt(
-                rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("prompt_id"),
-                        rs.getString("transcript"), rs.getString("audio_filename"), rs.getString("attempt_status"),
-                        (Double) rs.getObject("overall_band_estimate"), rs.getTimestamp("created_at").toInstant()));
+                new MapSqlParameterSource("userId", userId), this::map);
     }
 
     @Override
@@ -77,15 +74,16 @@ public class JdbcSpeakingRepository implements SpeakingRepository {
         return jdbc.query("""
                 SELECT * FROM speaking_attempts WHERE user_id=:userId AND id=:attemptId
                 """, new MapSqlParameterSource().addValue("userId", userId).addValue("attemptId", attemptId),
-                (rs, row) -> new SpeakingAttempt(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class),
-                        rs.getString("prompt_id"), rs.getString("transcript"), rs.getString("audio_filename"),
-                        rs.getString("attempt_status"), (Double) rs.getObject("overall_band_estimate"),
-                        rs.getTimestamp("created_at").toInstant())).stream().findFirst();
+                this::map).stream().findFirst();
     }
 
     private SpeakingAttempt map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new SpeakingAttempt(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("prompt_id"),
                 rs.getString("transcript"), rs.getString("audio_filename"), rs.getString("attempt_status"),
-                (Double) rs.getObject("overall_band_estimate"), rs.getTimestamp("created_at").toInstant());
+                toDouble(rs.getObject("overall_band_estimate")), rs.getTimestamp("created_at").toInstant());
+    }
+
+    private static Double toDouble(Object value) {
+        return value instanceof Number number ? number.doubleValue() : null;
     }
 }

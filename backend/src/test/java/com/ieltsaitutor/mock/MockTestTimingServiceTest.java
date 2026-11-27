@@ -46,4 +46,23 @@ class MockTestTimingServiceTest {
         assertThat(timing.isExpired(session)).isTrue();
         assertThat(timing.calculateRemainingSeconds(session)).isEqualTo(0);
     }
+
+    @Test
+    @DisplayName("Freezes elapsed time when session is PAUSED or SUBMITTED")
+    void freezesElapsedWhenPausedOrSubmitted() {
+        Clock clock = Clock.fixed(baseTime.plusSeconds(300), ZoneOffset.UTC);
+        MockTestTimingService timing = new MockTestTimingService(clock);
+
+        MockTestSession paused = new MockTestSession(
+                UUID.randomUUID(), UUID.randomUUID(), "mock-1", "v1", MockTestSessionStatus.PAUSED,
+                0, 10800, 42, baseTime, baseTime.plusSeconds(10800), null, baseTime, baseTime.plusSeconds(42), List.of());
+        MockTestSession submitted = new MockTestSession(
+                UUID.randomUUID(), UUID.randomUUID(), "mock-1", "v1", MockTestSessionStatus.SUBMITTED,
+                3, 10800, 95, baseTime, baseTime.plusSeconds(10800), baseTime.plusSeconds(95), baseTime, baseTime.plusSeconds(95), List.of());
+
+        assertThat(timing.calculateElapsedSeconds(paused)).isEqualTo(42);
+        assertThat(timing.calculateElapsedSeconds(submitted)).isEqualTo(95);
+        assertThat(timing.isExpired(paused)).isFalse();
+        assertThat(timing.isExpired(submitted)).isFalse();
+    }
 }

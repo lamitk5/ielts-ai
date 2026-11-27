@@ -12,11 +12,14 @@ class SpeakingServiceTest {
     void promptCatalogCoversAllThreeParts() {
         SpeakingService service = new SpeakingService(new UnavailableSpeechToTextProvider(), new FakeSpeakingRepository());
 
-        assertEquals(3, service.prompts().size());
-        assertEquals("PART_1", service.prompts().get(0).part());
-        assertEquals("PART_2", service.prompts().get(1).part());
-        assertEquals("PART_3", service.prompts().get(2).part());
-    }
+        for (String part : java.util.List.of("PART_1", "PART_2", "PART_3")) {
+            org.junit.jupiter.api.Assertions.assertTrue(
+                    service.prompts().stream().filter(prompt -> part.equals(prompt.part())).count() >= 6);
+        }
+        assertEquals(service.prompts().size(), service.prompts().stream().map(SpeakingPrompt::id).distinct().count());
+        org.junit.jupiter.api.Assertions.assertTrue(service.prompts().stream().anyMatch(p -> "speaking-p1-01".equals(p.id())));
+        org.junit.jupiter.api.Assertions.assertTrue(service.prompts().stream().anyMatch(p -> "speaking-p2-01".equals(p.id())));
+        org.junit.jupiter.api.Assertions.assertTrue(service.prompts().stream().anyMatch(p -> "speaking-p3-01".equals(p.id())));    }
 
     @Test
     void textInputIsSavedWithoutInventingTranscriptOrBand() {
@@ -40,6 +43,26 @@ class SpeakingServiceTest {
     }
 
     static final class FakeSpeakingRepository implements SpeakingRepository {
-        @Override public void save(SpeakingAttempt attempt) {}
+        private final java.util.List<SpeakingAttempt> saved = new java.util.ArrayList<>();
+        @Override public void save(SpeakingAttempt attempt) { saved.add(attempt); }
+        @Override public java.util.List<SpeakingAttempt> findByUser(UUID userId) {
+            return saved.stream().filter(attempt -> attempt.userId().equals(userId)).toList();
+        }
+    }
+
+    @Test
+    void assessedAttemptIsSavedWithItsEstimateAndRejectsUnknownPrompts() {
+        FakeSpeakingRepository repository = new FakeSpeakingRepository();
+        SpeakingService service = new SpeakingService(new UnavailableSpeechToTextProvider(), repository);
+        UUID userId = UUID.randomUUID();
+
+        SpeakingAttempt saved = service.recordAssessed(userId, "speaking-p1-01", "  I like reading.  ", 5.5);
+
+        assertEquals("RECORDED", saved.status());
+        assertEquals("I like reading.", saved.transcript());
+        assertEquals(5.5, saved.overallBandEstimate());
+        assertEquals(1, service.attempts(userId).size());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.recordAssessed(userId, "missing", "text", 5.0));
     }
 }

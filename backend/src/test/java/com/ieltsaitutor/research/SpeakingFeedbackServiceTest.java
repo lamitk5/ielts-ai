@@ -36,4 +36,13 @@ class SpeakingFeedbackServiceTest {
         assertEquals(ResearchContract.ESTIMATE_DISCLAIMER, result.disclaimer());
         assertEquals("ước lượng", result.bandLabel());
     }
+
+    @Test
+    void presentAudioNeverProducesAPronunciationBand() {
+        String transcript = "I chose architecture because I wanted a practical skill. It was a hard decision. I do not regret it.";
+        SpeakingFeedbackService.SpeakingFeedbackResult result =
+                new SpeakingFeedbackService().feedback(transcript, "PART_2", true);
+        assertTrue(result.audioPresent());
+        assertNull(result.pronunciation().band());
+    }
 }

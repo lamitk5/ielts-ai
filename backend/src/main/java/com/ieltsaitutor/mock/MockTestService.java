@@ -166,6 +166,27 @@ public class MockTestService {
 
         MockTestSession next = stateMachine.transition(current, command);
 
+        // Update section completion states so local-draft sessions accurately reflect progress.
+        List<MockTestSection> currentSections = current.sections();
+        if (command == MockTestCommand.NEXT_SECTION && !currentSections.isEmpty()) {
+            int leavingIdx = current.currentSectionIndex();
+            if (leavingIdx >= 0 && leavingIdx < currentSections.size()) {
+                MockTestSection leaving = currentSections.get(leavingIdx);
+                if (leaving.status() != MockTestSectionStatus.COMPLETED) {
+                    sectionRepository.save(leaving.withStatus(MockTestSectionStatus.COMPLETED));
+                }
+            }
+        } else if (command == MockTestCommand.SUBMIT && !currentSections.isEmpty()) {
+            for (MockTestSection sec : currentSections) {
+                if (sec.status() == MockTestSectionStatus.IN_PROGRESS
+                        || sec.sectionOrder() <= current.currentSectionIndex()) {
+                    if (sec.status() != MockTestSectionStatus.COMPLETED) {
+                        sectionRepository.save(sec.withStatus(MockTestSectionStatus.COMPLETED));
+                    }
+                }
+            }
+        }
+
         Instant completedAt = (next.status() == MockTestSessionStatus.SUBMITTED || next.status() == MockTestSessionStatus.COMPLETED || next.status() == MockTestSessionStatus.EXPIRED)
                 ? (next.completedAt() != null ? next.completedAt() : Instant.now())
                 : null;
@@ -179,6 +200,15 @@ public class MockTestService {
         }
 
         return enrichSession(next);
+    }
+
+    @Transactional
+    public void markSectionInProgress(UUID sessionId, int sectionOrder) {
+        sectionRepository.findBySessionIdAndOrder(sessionId, sectionOrder).ifPresent(sec -> {
+            if (sec.status() == MockTestSectionStatus.NOT_STARTED) {
+                sectionRepository.save(sec.withStatus(MockTestSectionStatus.IN_PROGRESS));
+            }
+        });
     }
 
     public List<MockTestSession> listUserSessions(UUID userId) {

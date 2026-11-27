@@ -1,0 +1,400 @@
+.skill-exam,
+.skill-exam-lobby {
+  display: grid;
+  gap: 1.25rem;
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto 3rem;
+  padding-top: 1.25rem;
+  color: var(--text-primary, #f5f7fa);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.skill-room {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.1rem 1.4rem;
+  overflow: visible;
+  border: 1px solid rgba(229, 201, 130, 0.28);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(229, 201, 130, 0.16), transparent 42%),
+    linear-gradient(180deg, #102746 0%, #071426 46%, #060b16 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+.skill-room-window,
+.skill-room-floor {
+  position: absolute;
+  pointer-events: none;
+}
+
+.skill-room-window {
+  top: 4.6rem;
+  right: 1.4rem;
+  width: 6.4rem;
+  height: 8rem;
+  border: 1px solid rgba(229, 201, 130, 0.55);
+  border-radius: 3.2rem 3.2rem 0.3rem 0.3rem;
+  background: linear-gradient(180deg, rgba(229, 201, 130, 0.55), transparent 72%);
+  box-shadow: 0 0 48px rgba(229, 201, 130, 0.22);
+}
+
+.skill-room-floor {
+  right: 6%;
+  bottom: 0;
+  left: 6%;
+  height: 18%;
+  background:
+    linear-gradient(180deg, rgba(229, 201, 130, 0.14), transparent 30%),
+    repeating-linear-gradient(90deg, rgba(229, 201, 130, 0.12) 0 1px, transparent 1px 3.5rem);
+  transform: perspective(500px) rotateX(58deg);
+  transform-origin: center bottom;
+}
+
+.skill-exam-bar,
+.skill-exam-layout,
+.skill-exam-lobby-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.skill-exam-bar {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+
+.skill-exam-layout {
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+  align-items: start;
+}
+
+.skill-exam-layout.is-single-column {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.speaking-interview-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.speaking-stepper-pill {
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 201, 130, 0.22);
+  font-size: 0.78rem;
+  color: var(--text-secondary, #b7c0cf);
+}
+
+.speaking-stepper-pill.is-active {
+  border-color: var(--gold, #cfae67);
+  background: rgba(207, 174, 103, 0.14);
+  color: var(--gold-light, #e5c982);
+  font-weight: 600;
+}
+
+.speaking-stepper-pill.is-done {
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+
+.skill-desk,
+.skill-exam-teacher {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.skill-desk {
+  padding: 1rem 1.05rem 1.15rem;
+  border: 1px solid rgba(229, 201, 130, 0.24);
+  border-radius: 1rem;
+  background: rgba(12, 20, 36, 0.88);
+}
+
+.skill-exam-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.skill-exam-links a {
+  white-space: nowrap;
+}
+
+.skill-exam-kicker,
+.skill-exam-status,
+.teacher-board-caption,
+.teacher-board-wait,
+.teacher-board-empty {
+  margin: 0;
+  color: var(--gold-light, #e5c982);
+}
+
+.skill-exam-source {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.9rem 1rem;
+  border-left: 2px solid var(--gold, #cfae67);
+  border-radius: 0.75rem;
+  background: rgba(7, 20, 38, 0.45);
+}
+
+.skill-exam-source p,
+.skill-exam-question {
+  margin: 0;
+}
+
+.skill-exam-question {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.skill-exam-question input,
+.skill-exam-question textarea {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(207, 174, 103, 0.35);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.skill-exam-question input[aria-invalid='true'],
+.skill-exam-question textarea[aria-invalid='true'] {
+  border-color: #e5c982;
+  box-shadow: inset 3px 0 0 #cfae67;
+}
+
+.skill-exam-teacher {
+  position: sticky;
+  top: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(207, 174, 103, 0.28);
+  border-radius: 1rem;
+  background: #0c1424;
+}
+
+.skill-exam-teacher-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.skill-exam-teacher-head,
+.skill-exam-teacher-shoulders {
+  display: block;
+}
+
+.skill-exam-teacher-head {
+  width: 3.2rem;
+  height: 3.2rem;
+  border: 2px solid #e5c982;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #102746, #071426 70%);
+}
+
+.skill-exam-teacher-shoulders {
+  width: 7rem;
+  height: 2.4rem;
+  margin-top: -0.4rem;
+  border: 2px solid #cfae67;
+  border-bottom: 0;
+  border-radius: 2.4rem 2.4rem 0.4rem 0.4rem;
+  background: linear-gradient(180deg, #101b30, #071426);
+}
+
+.skill-exam-teacher-name {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  text-align: center;
+}
+
+.skill-exam-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.teacher-underline {
+  position: relative;
+  background: rgba(229, 201, 130, 0.22);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #e5c982;
+  text-underline-offset: 0.18em;
+}
+
+.teacher-underline.is-correct {
+  background: rgba(229, 201, 130, 0.1);
+}
+
+.is-marked-line {
+  display: block;
+  line-height: 1.65;
+}
+
+.teacher-callout {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.45rem;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid #e5c982;
+  border-radius: 0.35rem;
+  background: rgba(7, 20, 38, 0.92);
+  color: #e5c982;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.user-paper-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-paper-alert {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(127, 29, 29, 0.25);
+  color: #fecaca;
+  font-size: 0.92rem;
+}
+
+.user-paper-status {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(207, 174, 103, 0.45);
+  border-radius: 0.75rem;
+  background: rgba(207, 174, 103, 0.14);
+  color: #e5c982;
+  font-size: 0.92rem;
+}
+
+.teacher-missing {
+  margin: 0;
+  color: #e5c982;
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.teacher-board-lines {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.7rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.teacher-board-lines li {
+  color: #e5c982;
+  font-family: 'Playfair Display', Georgia, serif;
+  line-height: 1.45;
+}
+
+.skill-exam-lobby-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.skill-bank-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.skill-bank-list a {
+  color: var(--gold-light, #e5c982);
+}
+
+@media (max-width: 800px) {
+  .skill-room-window {
+    display: none;
+  }
+
+  .skill-exam-bar,
+  .skill-exam-layout,
+  .skill-exam-lobby-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .skill-exam-teacher {
+    position: static;
+  }
+}
+
+.speaking-studio {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+
+.speaking-studio-prompt {
+  max-width: 38rem;
+  margin: 0;
+}
+
+.speaking-studio-clock {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 3rem;
+  letter-spacing: 0.04em;
+  color: #e5c982;
+}
+
+.speaking-studio-actions,
+.speaking-studio-scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.speaking-studio-scores section {
+  width: min(100%, 22rem);
+  padding: 0.8rem;
+  text-align: left;
+  border-left: 3px solid #e5c982;
+  background: rgba(7, 20, 38, 0.72);
+}
+
+.speaking-studio-fallback {
+  width: min(100%, 36rem);
+  text-align: left;
+}
+
+.speaking-studio-fallback textarea {
+  width: 100%;
+  margin-top: 0.45rem;
+}
+
+.speaking-assessment {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.4rem;
+}
+
+.speaking-assessment-result {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border-left: 3px solid #e5c982;
+  background: rgba(7, 20, 38, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-room-floor {
+    transform: none;
+  }
+}

@@ -42,6 +42,9 @@ import AnalyticsPage from './pages/AnalyticsPage'
 import MockTestsPage from './pages/MockTestsPage'
 import AdminMockTestsPage from './pages/AdminMockTestsPage'
 import ResearchExperimentPage from './pages/ResearchExperimentPage'
+import SkillExamPage from './pages/SkillExamPage'
+import LessonsPage from './pages/LessonsPage'
+import UserPaperPage, { SharedPaperPage } from './pages/UserPaperPage'
 
 function App() {
   return (
@@ -71,7 +74,13 @@ function App() {
           <Route path="diagnostic" element={<DiagnosticPage />} />
           <Route path="error-notebook" element={<ErrorNotebookPage />} />
           <Route path="practice" element={<PracticeCatalogPage />} />
+          <Route path="lessons" element={<LessonsPage />} />
           <Route path="practice/saved" element={<SavedPracticesPage />} />
+          <Route path="practice/exam/new" element={<UserPaperPage />} />
+          <Route path="practice/exam/shared/:id" element={<SharedPaperPage />} />
+          <Route path="practice/exam" element={<SkillExamPage />} />
+          <Route path="practice/exam/:skill/:paperId" element={<SkillExamPage />} />
+          <Route path="practice/exam/:skill" element={<SkillExamPage />} />
           <Route path="practice/mock-test" element={<MockTestPage />} />
           <Route path="practice/mock-test/:sessionId" element={<MockTestPage />} />
           <Route path="mock-tests" element={<MockTestsPage />} />

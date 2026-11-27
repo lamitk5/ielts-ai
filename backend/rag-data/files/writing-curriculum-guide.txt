@@ -1,0 +1,43 @@
+IELTS ACADEMIC WRITING — CURRICULUM, RUBRIC FRAMEWORK & STRATEGY GUIDE
+Source Type: Project-created pedagogical synthesis aligned with publicly published IELTS Writing specifications (including May 2023 public criteria structure).
+Notice: Original instructional text; AI band outputs are practice estimates, never official examiner scores.
+
+1. OFFICIAL EXAM STRUCTURE & WEIGHTING
+- Total duration: 60 minutes across 2 compulsory tasks.
+- Task 1 (Academic): Minimum 150 words; recommended time 20 minutes; accounts for 1/3 of the Writing band.
+  - Visual prompts: Line graph, bar chart, pie chart, table, mixed charts, process/cycle diagram, or two comparative maps/floor plans.
+  - Core rule: Summarize, select main features, and make comparisons where relevant. NEVER include personal opinions, external explanations ("perhaps because of the economy"), or advice.
+- Task 2 (Academic Essay): Minimum 250 words; recommended time 40 minutes; accounts for 2/3 of the Writing band.
+  - Essay types: Opinion (Agree/Disagree), Discussion + Opinion ("Discuss both views and give your opinion"), Problem/Cause & Solution, Advantages vs. Disadvantages ("Do the advantages outweigh the disadvantages?"), and Two-part Direct Questions.
+
+2. FOUR PUBLIC ASSESSMENT CRITERIA (25% EACH PER TASK)
+Note: Criterion 1 differs between Task 1 and Task 2 and must never be conflated.
+1) Task Achievement (TA — Task 1) / Task Response (TR — Task 2):
+   - Task 1 (TA): Presents a clear OVERVIEW of main trends/stages/differences (essential for Band 6.0+ and decisive for Band 7.0+); supports key features with accurate figures/units; avoids mechanical listing of every single data point or omitting key categories.
+   - Task 2 (TR): Addresses ALL parts of the prompt equally; maintains a clear, consistent position from introduction through conclusion; extends main ideas with specific reasoning and concrete, plausible examples rather than circular generalizations or memorized templates.
+2) Coherence and Cohesion (CC):
+   - Logical progression of ideas within and across paragraphs; one central topic per body paragraph introduced by a clear topic sentence; natural cohesive devices (referencing with "this/such/these", substitution, subordinate clauses) without mechanical sentence-initial linker overuse ("Firstly... Moreover... Furthermore... In addition..." on every line).
+3) Lexical Resource (LR):
+   - Topic-appropriate academic vocabulary, accurate collocations (e.g., "mitigate congestion", "widen disparities", "undergo filtration"), and natural paraphrasing without awkward synonym-swapping ("adolescent scholars" for "children"). Few spelling or word-formation errors.
+4) Grammatical Range and Accuracy (GRA):
+   - Balanced mix of simple and complex structures (adverbial clauses of concession/reason, non-defining relative clauses, conditionals, passive voice for processes, participle clauses) with high frequency of error-free sentences and accurate punctuation.
+
+3. STRUCTURAL BLUEPRINTS
+A. Academic Task 1 (4 Paragraphs, ~165–195 words):
+- Paragraph 1 (Introduction, 1 sentence): Paraphrase what the chart/diagram illustrates, including categories, units, geography, and timeframe.
+- Paragraph 2 (Overview, 2–3 sentences): Summarize 2–3 macro features (overall upward/downward trajectories, highest/lowest category, or total number of stages + start/end points in a process) WITHOUT citing raw numbers.
+- Paragraphs 3 & 4 (Detail Groups, 3–4 sentences each): Group data logically (e.g., rising vs. falling categories, or first half vs. second half of a process) and compare figures accurately.
+
+B. Academic Task 2 (4 Paragraphs, ~270–310 words):
+- Introduction (2–3 sentences): Neutral background paraphrase of the issue + explicit thesis statement answering the exact question asked.
+- Body Paragraph 1 (5–6 sentences): Clear topic sentence -> explanation of mechanism ("why/how") -> concrete real-world or academic example -> link back to thesis.
+- Body Paragraph 2 (5–6 sentences): Second distinct argument (or opposing view evaluated fairly before explaining why your view is stronger in Discussion essays).
+- Conclusion (2 sentences): Synthesize main reasons and restate final position clearly without introducing brand-new arguments.
+
+VERIFIED OFFICIAL PUBLIC REFERENCES
+- IELTS Test Format: https://www.ielts.org/en-us/about-ielts/ielts-test-format
+- IELTS Scoring in Detail & Band Descriptors: https://www.ielts.org/en-us/about-ielts/ielts-scoring-in-detail
+- IELTS Official Sample Test Questions: https://www.ielts.org/en-us/for-test-takers/sample-test-questions
+- British Council Free Practice Tests: https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-practice-tests
+- British Council Preparation Hub: https://takeielts.britishcouncil.org/take-ielts/prepare
+

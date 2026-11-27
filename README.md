@@ -11,7 +11,10 @@ Nền tảng luyện thi toàn diện 4 kỹ năng IELTS (Listening, Reading, Wr
 - **Luyện 4 kỹ năng độc lập**:
   - **Reading & Listening**: Không gian làm bài chia đôi (Split Learning Workspace), tự động chấm điểm theo answer key chuẩn.
   - **Writing**: Chấm bài tự động theo 4 tiêu chí IELTS (Task Response, Coherence, Lexical Resource, Grammatical Range) và cung cấp band score ước lượng.
-  - **Speaking**: Giao diện phòng luyện với visualizer âm thanh, ghi âm cục bộ và ranh giới transcript/review trung thực.
+  - **Speaking**: Ghi âm → transcript → band ước lượng, chạy cục bộ và không dùng mô hình AI bên thứ ba để chấm.
+    - Nhận dạng giọng nói offline: `pip install faster-whisper` (tải model một lần). Backend tự dùng `backend/tools/transcribe.py` khi phát hiện thư viện này.
+    - Dịch vụ ngoài (Groq Whisper) mặc định TẮT. Chỉ bật khi đặt `SPEAKING_STT_REMOTE_ENABLED=true` và `GROQ_API_KEY`; khi đó audio được gửi cho bên thứ ba.
+    - Fluency đo từ mốc thời gian từng từ (tốc độ, quãng dừng, từ đệm). Lexical và Grammar ước lượng bằng quy tắc; độ chính xác ngữ pháp và Pronunciation không có band.
 - **RAG & Tìm kiếm Ngữ nghĩa**: Hệ thống nhúng tài liệu và bài tập vào vector database (PostgreSQL + pgvector), cho phép tìm kiếm và truy xuất thông tin chính xác.
 
 ---

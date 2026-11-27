@@ -34,8 +34,8 @@ public class SpeakingFeedbackService {
         double fluency = DeterministicWritingScorer.sentenceBand(sentenceCount);
         double lexical = DeterministicWritingScorer.typeTokenBand(typeToken);
         double grammar = DeterministicWritingScorer.wordBand(wordCount);
-        Double pronunciationBand = audioPresent ? DeterministicWritingScorer.clampFeature(5.0 + Math.min(sentenceCount, 6) * 0.25) : null;
-        if (pronunciationBand != null) pronunciationBand = DeterministicWritingScorer.roundHalf(pronunciationBand);
+        // Pronunciation is never scored from text or from the mere presence of audio.
+        Double pronunciationBand = null;
         double overall = DeterministicWritingScorer.roundHalf((fluency + lexical + grammar) / 3.0);
         return new SpeakingFeedbackResult(
                 TRANSCRIPT_REVIEWED,

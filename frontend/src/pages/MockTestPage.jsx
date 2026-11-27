@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react'
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import MockTestShell from '../components/mock/MockTestShell'
 import MockTestResult from '../components/mock/MockTestResult'
 import GlassCard from '../components/common/GlassCard'
 import Button from '../components/common/Button'
 import ExamHall from '../components/exam-hall/ExamHall'
+import SpeakingStudio from '../components/speaking/SpeakingStudio'
 import { SAMPLE_LISTENING, SAMPLE_READING, SAMPLE_SPEAKING } from '../features/exam-hall/examHallContract'
 import { scoreSamplePractice } from '../services/researchApi'
 import {
@@ -56,7 +57,7 @@ export default function MockTestPage() {
         setSession(sess)
         setCurrentSectionIndex(sess.currentSectionIndex || 0)
 
-        if (sess.status === 'COMPLETED' || sess.status === 'EXPIRED') {
+        if (sess.status === 'SUBMITTED' || sess.status === 'COMPLETED' || sess.status === 'EXPIRED') {
           const res = await getMockTestResult(sess.id)
           if (isMounted) setResult(res)
         }
@@ -198,24 +199,34 @@ export default function MockTestPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-navy-950 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--background,#060b16)] p-4">
         <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-gold-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="font-serif text-slate-600 dark:text-slate-300">Đang chuẩn bị phòng thi thử...</p>
+          <div className="w-10 h-10 border-4 border-[var(--gold,#cfae67)] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="font-serif text-[var(--text-secondary,#b7c0cf)]">Đang kết nối phòng thi ảo...</p>
         </div>
       </div>
     )
   }
 
   if (generalError && !session) {
+    const needsLogin = /đăng nhập|401|unauthorized/i.test(generalError)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-navy-950 p-4">
-        <GlassCard className="p-8 max-w-md w-full text-center space-y-4">
-          <h2 className="font-serif text-xl font-bold text-red-600">Không thể bắt đầu bài thi</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">{generalError}</p>
-          <Button variant="primary" onClick={() => navigate('/practice')}>
-            Quay lại danh mục
-          </Button>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--background,#060b16)] p-4">
+        <GlassCard className="p-8 max-w-md w-full text-center space-y-4 border-red-500/40 bg-[var(--surface,#0c1424)]">
+          <h2 className="font-serif text-xl font-bold text-red-400">
+            {needsLogin ? 'Cần đăng nhập để bắt đầu thi thử' : 'Không thể bắt đầu bài thi'}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary,#b7c0cf)]">{generalError}</p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {needsLogin ? (
+              <Button variant="primary" onClick={() => navigate('/login')}>
+                Đăng nhập ngay
+              </Button>
+            ) : null}
+            <Button variant={needsLogin ? 'secondary' : 'primary'} onClick={() => navigate('/practice')}>
+              Quay lại danh mục
+            </Button>
+          </div>
         </GlassCard>
       </div>
     )
@@ -223,7 +234,7 @@ export default function MockTestPage() {
 
   if (result) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-navy-950 py-8">
+      <div className="min-h-screen bg-[var(--background,#060b16)] py-8">
         <MockTestResult
           result={result}
           onRetake={handleRetake}
@@ -236,6 +247,7 @@ export default function MockTestPage() {
 
   const currentSection = session?.sections?.[currentSectionIndex]
   const skill = (currentSection?.skill || 'READING').toUpperCase()
+  const essayWords = (answers['essay'] || '').trim().split(/\s+/).filter(Boolean).length
 
   return (
     <MockTestShell
@@ -251,183 +263,253 @@ export default function MockTestPage() {
     >
       <div className="space-y-6">
         {generalError && (
-          <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-600 dark:text-red-300">
+          <div className="p-3.5 bg-red-500/15 border border-red-500/40 rounded-xl text-sm text-red-300">
             {generalError}
           </div>
         )}
 
-        {/* Section Workspace */}
+        {/* Dedicated Virtual Exam Hall Wrapper */}
+        <p className="text-sm">
+          <Link to="/practice/exam">Chỉ thi một kỹ năng</Link>
+        </p>
         <ExamHall
           skill={skill}
           sectionIndex={currentSectionIndex}
-          sectionCount={session.sections.length}
+          sectionCount={session?.sections?.length || 4}
           onSelectStation={selectSection}
         >
-        <div className="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm min-h-[500px] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-gold-600 dark:text-gold-400">
-                  Phần {currentSectionIndex + 1} / {session?.sections?.length || 4}
-                </span>
-                <h2 className="font-serif text-2xl font-bold text-navy-900 dark:text-slate-100">
-                  {skill === 'LISTENING' && 'IELTS Listening Section'}
-                  {skill === 'READING' && 'IELTS Reading Section'}
-                  {skill === 'WRITING' && 'IELTS Writing Section'}
-                  {skill === 'SPEAKING' && 'IELTS Speaking Section'}
-                </h2>
-              </div>
-              <div className="text-right text-xs text-slate-500">
-                <span>Thời lượng phần thi: </span>
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                  {Math.floor((currentSection?.timeLimitSeconds || 1800) / 60)} phút
-                </span>
-              </div>
-            </div>
-
-            {/* Content for skill */}
-            {skill === 'LISTENING' && (
-              <div className="space-y-4">
-                <div className="p-4 bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gold-500/10 text-gold-500 flex items-center justify-center shrink-0">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-sm text-navy-900 dark:text-slate-100">Audio Track (Mock Listening)</h4>
-                    <p className="text-xs text-slate-500">Nghe đoạn băng và điền câu trả lời bên dưới.</p>
-                  </div>
+          {/* Active Room Workspace */}
+          <div className="bg-[var(--surface,#0c1424)] border border-[rgba(229,201,130,0.2)] rounded-2xl p-5 sm:p-6 shadow-xl min-h-[500px] flex flex-col justify-between text-[var(--text,#f5f7fa)]">
+            <div>
+              {/* Room Top Header Bar */}
+              <div className="flex items-center justify-between border-b border-[var(--border,rgba(229,201,130,0.18))] pb-4 mb-6 flex-wrap gap-2">
+                <div>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold,#cfae67)]">
+                    Phần {currentSectionIndex + 1} / {session?.sections?.length || 4}
+                  </span>
+                  <h2 className="font-serif text-2xl font-bold text-[var(--text,#f5f7fa)] mt-0.5">
+                    {skill === 'LISTENING' && 'IELTS Listening Section'}
+                    {skill === 'READING' && 'IELTS Reading Section'}
+                    {skill === 'WRITING' && 'IELTS Writing Section'}
+                    {skill === 'SPEAKING' && 'IELTS Speaking Section'}
+                  </h2>
                 </div>
+                <div className="text-right text-xs text-[var(--text-muted,#929cad)]">
+                  <span>Thời lượng phần thi: </span>
+                  <span className="font-semibold text-[var(--gold-light,#e5c982)]">
+                    {Math.floor((currentSection?.timeLimitSeconds || 1800) / 60)} phút
+                  </span>
+                </div>
+              </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  {SAMPLE_LISTENING.questions.map((question, index) => (
-                    <div key={question.id} className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor={`listening-${question.id}`}>
-                        Câu hỏi {index + 1}: {question.prompt}
-                      </label>
-                      <input
-                        id={`listening-${question.id}`}
-                        type="text"
-                        value={answers[question.id] || ''}
-                        onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                        placeholder="Nhập câu trả lời..."
-                        className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none"
-                      />
+              {/* ROOM 1: LISTENING QUESTIONS WORKSPACE */}
+              {skill === 'LISTENING' && (
+                <div className="space-y-5">
+                  <div className="p-4 bg-[var(--surface-alt,#101b30)] border border-[rgba(229,201,130,0.18)] rounded-xl flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-[rgba(207,174,103,0.15)] text-[var(--gold-light,#e5c982)] flex items-center justify-center shrink-0 border border-[rgba(229,201,130,0.3)]">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                      </svg>
                     </div>
-                  ))}
-                </div>
-                <PracticeScoreAction
-                  onScore={() => handleScorePractice('LISTENING')}
-                  score={practiceScore}
-                  error={practiceScoreError}
-                />
-              </div>
-            )}
-
-            {skill === 'READING' && (
-              <div className="space-y-4">
-                <h4 className="font-medium text-sm text-navy-900 dark:text-slate-100">Câu hỏi theo đoạn đọc trên bàn</h4>
-                {SAMPLE_READING.questions.map((question, index) => (
-                  <div key={question.id} className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor={`reading-${question.id}`}>
-                      Câu hỏi {index + 1}: {question.prompt}
-                    </label>
-                    <input
-                      id={`reading-${question.id}`}
-                      type="text"
-                      value={answers[question.id] || ''}
-                      onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                      placeholder="Câu trả lời..."
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none"
-                    />
+                    <div>
+                      <h4 className="font-medium text-sm text-[var(--text,#f5f7fa)]">Phiếu trả lời bài thi Nghe (Listening Answer Sheet)</h4>
+                      <p className="text-xs text-[var(--text-secondary,#b7c0cf)]">Nghe đoạn băng và điền câu trả lời ngắn vào các ô bên dưới.</p>
+                    </div>
                   </div>
-                ))}
-                <PracticeScoreAction
-                  onScore={() => handleScorePractice('READING')}
-                  score={practiceScore}
-                  error={practiceScoreError}
-                />
-              </div>
-            )}
 
-            {skill === 'WRITING' && (
-              <div className="space-y-4">
-                <div className="p-4 bg-gold-500/10 rounded-xl border border-gold-500/30 text-sm space-y-1">
-                  <h4 className="font-medium text-gold-700 dark:text-gold-300">Writing Task Prompt:</h4>
-                  <p className="text-slate-700 dark:text-slate-300">
-                    Some people believe that university education should focus on graduate employability, while others argue it should focus on academic theory. Discuss both views and give your opinion.
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center text-xs text-slate-500">
-                    <span>Soạn thảo bài viết:</span>
-                    <span>
-                      Số từ:{' '}
-                      <span className="font-semibold text-slate-700 dark:text-slate-200">
-                        {(answers['essay'] || '').trim().split(/\s+/).filter(Boolean).length}
-                      </span>{' '}
-                      từ
-                    </span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    {SAMPLE_LISTENING.questions.map((question, index) => (
+                      <div key={question.id} className="space-y-1.5 p-3 rounded-xl bg-[var(--surface-alt,#101b30)]/50 border border-[rgba(229,201,130,0.12)]">
+                        <label className="text-xs font-medium text-[var(--text-secondary,#b7c0cf)] block" htmlFor={`listening-${question.id}`}>
+                          <strong className="text-[var(--gold-light,#e5c982)]">Câu hỏi {index + 1}:</strong> {question.prompt}
+                        </label>
+                        <input
+                          id={`listening-${question.id}`}
+                          type="text"
+                          value={answers[question.id] || ''}
+                          onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                          placeholder="Nhập câu trả lời..."
+                          className="w-full px-3 py-2 text-sm rounded-lg border border-[rgba(229,201,130,0.22)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none"
+                        />
+                      </div>
+                    ))}
                   </div>
-                  <textarea
-                    rows={12}
-                    value={answers['essay'] || ''}
-                    onChange={(e) => handleAnswerChange('essay', e.target.value)}
-                    placeholder="Viết bài luận của bạn tại đây (tối thiểu 250 từ)..."
-                    className="w-full p-4 text-sm font-sans rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none resize-y"
+
+                  <PracticeScoreAction
+                    onScore={() => handleScorePractice('LISTENING')}
+                    score={practiceScore}
+                    error={practiceScoreError}
                   />
                 </div>
-              </div>
-            )}
+              )}
 
-            {skill === 'SPEAKING' && (
-              <div className="space-y-6 text-center py-6">
-                <div className="max-w-md mx-auto p-4 bg-navy-900/40 rounded-xl border border-gold-500/30 space-y-2">
-                  <h4 className="font-medium text-gold-700 dark:text-gold-300">Speaking Part 2 Cue Card</h4>
-                  <p className="text-sm text-slate-700 dark:text-slate-300">
-                    Describe an important decision you made in your academic or professional life. You should say what it was, why you made it, and what the result was.
-                  </p>
-                </div>
-
-                <div className="max-w-md mx-auto space-y-2 text-left">
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
-                    {SAMPLE_SPEAKING.sttNote} Phần thi thử này vẫn lưu câu trả lời đã gõ.
-                  </p>
-                  <label className="block space-y-1.5" htmlFor="mock-speaking-transcript">
-                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                      Transcript luyện tập
+              {/* ROOM 2: READING QUESTIONS WORKSPACE */}
+              {skill === 'READING' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between pb-1">
+                    <h4 className="font-medium text-sm text-[var(--gold-light,#e5c982)]">
+                      Câu hỏi theo đoạn đọc trên bàn
+                    </h4>
+                    <span className="text-xs text-[var(--text-muted,#929cad)]">
+                      Dạng bài: TRUE / FALSE / NOT GIVEN
                     </span>
-                    <textarea
-                      id="mock-speaking-transcript"
-                      rows={6}
-                      value={answers['transcript'] || ''}
-                      onChange={(e) => handleAnswerChange('transcript', e.target.value)}
-                      placeholder="Nhập transcript bài nói..."
-                      className="w-full p-4 text-sm font-sans rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent focus:ring-2 focus:ring-gold-500 focus:outline-none resize-y"
-                    />
-                  </label>
-                </div>
-              </div>
-            )}
-          </div>
+                  </div>
 
-          <div className="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-xs text-slate-400">
-              * Câu trả lời được tự động lưu liên tục sau mỗi thao tác.
-            </span>
-            {currentSectionIndex < (session?.sections?.length || 4) - 1 ? (
-              <Button variant="primary" size="md" onClick={handleNextSection}>
-                Hoàn thành phần này & Chuyển tiếp →
-              </Button>
-            ) : (
-              <Button variant="primary" size="md" onClick={handleSubmitTest}>
-                Hoàn tất & Nộp toàn bộ Mock Test
-              </Button>
-            )}
+                  <div className="space-y-3.5">
+                    {SAMPLE_READING.questions.map((question, index) => {
+                      const currentVal = answers[question.id] || ''
+                      return (
+                        <div key={question.id} className="space-y-2 p-3.5 rounded-xl bg-[var(--surface-alt,#101b30)]/50 border border-[rgba(229,201,130,0.15)]">
+                          <label className="text-xs sm:text-sm font-medium text-[var(--text,#f5f7fa)] block" htmlFor={`reading-${question.id}`}>
+                            <span className="text-[var(--gold,#cfae67)] font-bold mr-1">Câu hỏi {index + 1}:</span> {question.prompt}
+                          </label>
+
+                          {/* Quick selection pills for TRUE / FALSE / NOT GIVEN */}
+                          <div className="flex items-center gap-2 pt-1">
+                            {['TRUE', 'FALSE', 'NOT GIVEN'].map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => handleAnswerChange(question.id, opt)}
+                                className={`px-2.5 py-1 rounded text-xs font-semibold border transition-all ${
+                                  currentVal.toUpperCase() === opt
+                                    ? 'bg-[var(--gold,#cfae67)] text-[#071426] border-[var(--gold)] font-bold shadow-sm'
+                                    : 'bg-[var(--surface-alt,#101b30)] text-[var(--text-secondary,#b7c0cf)] border-[rgba(229,201,130,0.18)] hover:border-[var(--gold)]/50'
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+
+                          <input
+                            id={`reading-${question.id}`}
+                            type="text"
+                            value={answers[question.id] || ''}
+                            onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                            placeholder="Câu trả lời..."
+                            className="w-full px-3 py-2 text-sm rounded-lg border border-[rgba(229,201,130,0.22)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none"
+                          />
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  <PracticeScoreAction
+                    onScore={() => handleScorePractice('READING')}
+                    score={practiceScore}
+                    error={practiceScoreError}
+                  />
+                </div>
+              )}
+
+              {/* ROOM 3: WRITING ESSAY WORKSPACE */}
+              {skill === 'WRITING' && (
+                <div className="space-y-4">
+                  <div className="p-4 bg-[rgba(207,174,103,0.1)] rounded-xl border border-[rgba(229,201,130,0.25)] text-sm space-y-1">
+                    <h4 className="font-serif font-bold text-[var(--gold-light,#e5c982)]">
+                      Writing Task Prompt:
+                    </h4>
+                    <p className="text-[var(--text-secondary,#b7c0cf)] leading-relaxed" lang="en">
+                      Some people believe that university education should focus on graduate employability, while others argue it should focus on academic theory. Discuss both views and give your opinion.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center text-xs text-[var(--text-muted,#929cad)]">
+                      <span className="font-medium text-[var(--text-secondary,#b7c0cf)]">Soạn thảo bài viết:</span>
+                      <div className="flex items-center gap-2">
+                        <span>
+                          Số từ:{' '}
+                          <span className={`font-bold font-mono ${essayWords >= 250 ? 'text-emerald-400' : 'text-[var(--gold-light,#e5c982)]'}`}>
+                            {essayWords}
+                          </span>{' '}
+                          / 250 từ
+                        </span>
+                        {essayWords >= 250 && (
+                          <span className="text-emerald-400 font-bold text-[11px]">✓ Đạt chuẩn</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Word target progress bar */}
+                    <div className="w-full h-1.5 bg-[#071426] rounded-full overflow-hidden border border-[rgba(229,201,130,0.15)]">
+                      <div
+                        className="h-full bg-gradient-to-r from-[var(--gold,#cfae67)] to-emerald-400 transition-all duration-300"
+                        style={{ width: `${Math.min(100, (essayWords / 250) * 100)}%` }}
+                      />
+                    </div>
+
+                    <textarea
+                      rows={14}
+                      value={answers['essay'] || ''}
+                      onChange={(e) => handleAnswerChange('essay', e.target.value)}
+                      placeholder="Viết bài luận của bạn tại đây (tối thiểu 250 từ)..."
+                      className="w-full p-4 text-sm font-sans rounded-xl border border-[rgba(229,201,130,0.25)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none resize-y leading-relaxed"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ROOM 4: SPEAKING RECORDING & TRANSCRIPT WORKSPACE */}
+              {skill === 'SPEAKING' && (
+                <div className="space-y-5 py-2">
+                  <SpeakingStudio
+                    question={{
+                      id: 'mock-speaking-p2',
+                      part: 'PART_2',
+                      prompt: SAMPLE_SPEAKING.prompt,
+                    }}
+                    format="Part 2 · Cue Card"
+                    isLast
+                    onAssessed={(assessed) => {
+                      if (assessed?.transcript) {
+                        handleAnswerChange('transcript', assessed.transcript)
+                      }
+                    }}
+                  />
+
+                  <div className="space-y-3 text-left">
+                    <div className="p-3 rounded-lg bg-[var(--surface-alt,#101b30)] border border-[rgba(229,201,130,0.15)] text-xs text-[var(--text-secondary,#b7c0cf)]">
+                      💡 {SAMPLE_SPEAKING.sttNote} Bạn cũng có thể chỉnh sửa trực tiếp transcript hoặc ghi chú ý tưởng bên dưới để lưu bài thi.
+                    </div>
+
+                    <label className="block space-y-1.5" htmlFor="mock-speaking-transcript">
+                      <span className="text-xs font-semibold text-[var(--gold-light,#e5c982)]">
+                        Transcript luyện tập / Ghi chú trả lời
+                      </span>
+                      <textarea
+                        id="mock-speaking-transcript"
+                        rows={6}
+                        value={answers['transcript'] || ''}
+                        onChange={(e) => handleAnswerChange('transcript', e.target.value)}
+                        placeholder="Transcript từ micro sẽ tự điền tại đây, hoặc bạn có thể tự nhập/chỉnh sửa..."
+                        className="w-full p-4 text-sm font-sans rounded-xl border border-[rgba(229,201,130,0.25)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none resize-y leading-relaxed"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Room Bottom Action Controls */}
+            <div className="pt-5 border-t border-[var(--border,rgba(229,201,130,0.18))] flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-6">
+              <span className="text-xs text-[var(--text-muted,#929cad)]">
+                * Câu trả lời được tự động lưu liên tục sau mỗi thao tác.
+              </span>
+              <div className="flex items-center gap-3">
+                {currentSectionIndex < (session?.sections?.length || 4) - 1 ? (
+                  <Button variant="primary" size="md" onClick={handleNextSection}>
+                    Hoàn thành phần này & Chuyển tiếp →
+                  </Button>
+                ) : (
+                  <Button variant="primary" size="md" onClick={handleSubmitTest}>
+                    Hoàn tất & Nộp toàn bộ Mock Test
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
         </ExamHall>
       </div>
     </MockTestShell>
@@ -436,13 +518,13 @@ export default function MockTestPage() {
 
 function PracticeScoreAction({ onScore, score, error }) {
   return (
-    <div className="space-y-2 pt-2">
+    <div className="space-y-2 pt-3 border-t border-[rgba(229,201,130,0.12)]">
       <Button variant="secondary" size="sm" onClick={onScore}>
         Chấm phần luyện tập
       </Button>
-      {error ? <p className="text-xs text-red-500">{error}</p> : null}
+      {error ? <p className="text-xs text-red-400">{error}</p> : null}
       {score ? (
-        <p className="text-sm text-slate-700 dark:text-slate-200">
+        <p className="text-sm text-[var(--gold-light,#e5c982)] font-medium">
           Đúng {score.correct}/{score.total}. {score.note}
         </p>
       ) : null}

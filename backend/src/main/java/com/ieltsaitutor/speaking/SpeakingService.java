@@ -23,10 +23,7 @@ public class SpeakingService {
         this.speechToText = speechToText; this.repository = repository; this.evidence = evidence;
     }
 
-    public List<SpeakingPrompt> prompts() { return List.of(
-            new SpeakingPrompt("speaking-p1-01", "PART_1", "Do you enjoy reading in your free time?"),
-            new SpeakingPrompt("speaking-p2-01", "PART_2", "Describe a place where you like to study."),
-            new SpeakingPrompt("speaking-p3-01", "PART_3", "How can cities support lifelong learning?")); }
+    public List<SpeakingPrompt> prompts() { return SpeakingPromptBank.all(); }
 
     public SpeakingAttempt record(UUID userId, String promptId, String transcript, String audioFilename) {
         validatePrompt(promptId);
@@ -36,6 +33,15 @@ public class SpeakingService {
         return attempt;
     }
 
+    /** Persists a recorded-and-assessed attempt. The band is the rule-based estimate shown to the learner. */
+    public SpeakingAttempt recordAssessed(UUID userId, String promptId, String transcript, Double bandEstimate) {
+        validatePrompt(promptId);
+        SpeakingAttempt attempt = new SpeakingAttempt(UUID.randomUUID(), userId, promptId, normalize(transcript), null,
+                "RECORDED", bandEstimate, Instant.now());
+        repository.save(attempt);
+        publish(userId, promptId, attempt);
+        return attempt;
+    }
     public SpeakingAttempt startAttempt(UUID userId, String promptId) {
         validatePrompt(promptId);
         return repository.start(userId, promptId);
@@ -83,7 +89,7 @@ public class SpeakingService {
     public List<SpeakingAttempt> attempts(UUID userId) { return repository.findByUser(userId); }
 
     private void validatePrompt(String promptId) {
-        if (prompts().stream().noneMatch(prompt -> prompt.id().equals(promptId))) throw new IllegalArgumentException("Speaking prompt not found");
+        if (SpeakingPromptBank.find(promptId).isEmpty()) throw new IllegalArgumentException("Speaking prompt not found");
     }
 
     private SpeakingAttempt owned(UUID userId, UUID attemptId) {

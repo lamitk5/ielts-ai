@@ -1,0 +1,53 @@
+IELTS ACADEMIC READING — CURRICULUM, FORMAT SPECIFICATION & STRATEGY GUIDE
+Source Type: Project-created pedagogical synthesis based on publicly published IELTS Academic format rules.
+Notice: Original instructional text; does not reproduce copyrighted Cambridge or test-partner exam papers.
+
+1. OFFICIAL EXAM STRUCTURE & TIMING
+- Duration: 60 minutes strict (no extra transfer time; answers are entered directly during the 60 minutes).
+- Total items: 40 questions across 3 long academic passages (~2,150–2,750 words combined), 1 mark per correct item.
+- Recommended pacing: Passage 1 = 15–17 minutes; Passage 2 = 19–20 minutes; Passage 3 = 23–25 minutes.
+- Text genres: Descriptive, factual, analytical, and discursive articles adapted from books, academic journals, magazines, and newspapers written for a non-specialist educated audience.
+
+2. STANDARD ACADEMIC READING RAW SCORE TO BAND BENCHMARKS (APPROXIMATE)
+- 39–40 correct: Band 9.0
+- 37–38 correct: Band 8.5
+- 35–36 correct: Band 8.0
+- 33–34 correct: Band 7.5
+- 30–32 correct: Band 7.0
+- 27–29 correct: Band 6.5
+- 23–26 correct: Band 6.0
+- 19–22 correct: Band 5.5
+- 15–18 correct: Band 5.0
+
+3. QUESTION FAMILIES & TEXT ORDER BEHAVIOUR
+A. Questions that USUALLY follow passage order (locate anchor -> read sequentially):
+- True / False / Not Given (factual claims against passage statements)
+- Yes / No / Not Given (writer's views, claims, or evaluations)
+- Sentence Completion & Short-Answer Questions
+- Multiple Choice (single answer)
+
+B. Questions that DO NOT strictly follow passage order (solve alongside or after sequential questions):
+- Matching Headings to Paragraphs (tests main idea of each paragraph, never a minor example)
+- Matching Information ("Which paragraph contains the following information?")
+- Matching Features (researchers/theorists matched to findings — a name may appear in multiple paragraphs)
+- Summary / Note / Flow-chart Completion (usually ordered within the targeted section, occasionally switches paragraph order)
+
+4. TRUE / FALSE / NOT GIVEN vs. YES / NO / NOT GIVEN PRECISION RULES
+- TRUE / YES: The passage explicitly confirms the statement via paraphrase or synonymous structure.
+- FALSE / NO: The passage directly contradicts the statement (e.g., statement says "exclusively", passage says "among several factors"; statement says "increased", passage says "remained static").
+- NOT GIVEN: Neither confirmation nor contradiction exists in the text. Never infer using outside world knowledge. Watch quantifier & comparison traps ("more than", "primary reason", "the first scientist to").
+- Formatting rule: Write TRUE/FALSE/NOT GIVEN when the prompt asks about facts; write YES/NO/NOT GIVEN when the prompt asks about the writer's views. Do not mix T/F with Y/N.
+
+5. MATCHING HEADINGS & SUMMARY COMPLETION LESSONS
+- Matching Headings: Read the paragraph's topic framing and concluding synthesis before looking at the heading list, formulate a 5-word gist, then match. Beware of "word-spotting traps" where a heading repeats a striking noun from a minor illustrative sentence.
+- Summary Completion (from text vs. word bank):
+  - From text: Copy exact words within the stated word limit; check grammar and articles ("a", "an").
+  - From word bank (A–J): Expect synonyms or word-class shifts; verify both meaning against the source sentence and grammatical fit inside the summary sentence.
+
+VERIFIED OFFICIAL PUBLIC REFERENCES
+- IELTS Test Format: https://www.ielts.org/en-us/about-ielts/ielts-test-format
+- IELTS Scoring in Detail & Band Descriptors: https://www.ielts.org/en-us/about-ielts/ielts-scoring-in-detail
+- IELTS Official Sample Test Questions: https://www.ielts.org/en-us/for-test-takers/sample-test-questions
+- British Council Free Practice Tests: https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-practice-tests
+- British Council Preparation Hub: https://takeielts.britishcouncil.org/take-ielts/prepare
+

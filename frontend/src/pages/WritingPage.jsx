@@ -11,7 +11,7 @@ import { WritingEditorPane } from '../components/workspace/WritingEditorPane'
 import { saveSessionSnapshot, loadSessionSnapshot } from '../features/session/sessionStorage'
 import { validateSessionSnapshot } from '../features/session/sessionContinuity'
 
-const tasks = [
+const DEFAULT_TASKS = [
   { id: 'task-1-academic-01', label: 'Task 1 · Academic', prompt: 'Summarise the information in a chart or process.', minimumWords: 150 },
   { id: 'task-2-opinion-01', label: 'Task 2 · Essay', prompt: 'Discuss both views and give your own opinion.', minimumWords: 250 },
 ]
@@ -19,16 +19,37 @@ const tasks = [
 function WritingPage() {
   const { user, isAuthenticated } = useAuth()
   const { preferences } = usePreferences()
+  const [tasks, setTasks] = useState(DEFAULT_TASKS)
   const [taskId, setTaskId] = useState(() => {
     if (user?.id) {
       const loaded = loadSessionSnapshot(user.id)
-      const validated = validateSessionSnapshot(loaded, { validSetIds: tasks.map((t) => t.id) })
-      if (validated?.setId && tasks.some((t) => t.id === validated.setId)) {
+      const validated = validateSessionSnapshot(loaded, { validSetIds: DEFAULT_TASKS.map((t) => t.id) })
+      if (validated?.setId && DEFAULT_TASKS.some((t) => t.id === validated.setId)) {
         return validated.setId
       }
     }
-    return tasks[0].id
+    return DEFAULT_TASKS[0].id
   })
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/practice/writing/tasks')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((items) => {
+        if (!active || !Array.isArray(items) || items.length === 0) return
+        const mapped = items
+          .map((item) => ({
+            id: item.id,
+            label: item.label ?? item.title ?? item.taskType,
+            prompt: item.prompt ?? item.description ?? '',
+            minimumWords: item.minimumWords ?? (String(item.id).startsWith('task-2') ? 250 : 150),
+          }))
+          .filter((item) => item.id && item.prompt)
+        if (mapped.length > 0) setTasks(mapped)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
   const [responseText, setResponseText] = useState('')
   const [assessment, setAssessment] = useState(null)
   const [error, setError] = useState('')

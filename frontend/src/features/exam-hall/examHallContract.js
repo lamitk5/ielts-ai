@@ -98,8 +98,8 @@ export const SAMPLE_SPEAKING = {
   id: 'speaking-p2-sample-decision',
   part: 'PART_2',
   prompt:
-    'Describe an important decision you made in your academic or professional life. You should say what it was, why you made it, and what the result was.',
+    'Describe an important decision you made in your academic or professional life. You should say: what it was, when you made it, why you made it, and explain what the result was.',
   pronunciationNote:
     'Pronunciation chỉ là ghi chú tham khảo khi có tín hiệu âm thanh. Không tương đương giám khảo IELTS.',
-  sttNote: 'STT chưa được cấu hình. Nhập transcript; hệ thống không giả vờ đã nghe thí sinh.',
+  sttNote: 'Ghi âm trực tiếp bằng micro để nhận transcript cục bộ, kiểm tra ngữ pháp (LanguageTool) và phân tích ngữ âm (Praat).',
 }
