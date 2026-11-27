@@ -3,7 +3,11 @@ package com.ieltsaitutor.speaking.assessment;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.languagetool.JLanguageTool;
 import org.languagetool.Languages;
@@ -35,13 +39,42 @@ public class SpeakingGrammarAnalyzer {
 
     private static final Set<String> IGNORED_CATEGORIES = Set.of("PUNCTUATION", "TYPOGRAPHY");
 
-    private static final ThreadLocal<JLanguageTool> TOOL = ThreadLocal.withInitial(() -> {
-        JLanguageTool lt = new JLanguageTool(Languages.getLanguageForShortCode("en-US"));
-        for (String ruleId : IGNORED_RULE_IDS) {
-            lt.disableRule(ruleId);
+    private static final Set<String> BRITISH_IELTS_WORDS = Set.of(
+            "labour", "labours", "colour", "colours", "coloured", "colourful", "behaviour", "behaviours",
+            "behavioural", "favour", "favours", "favourable", "favourite", "favourites", "neighbour",
+            "neighbours", "neighbourhood", "neighbourhoods", "honour", "honours", "humour", "flavour",
+            "centre", "centres", "metre", "metres", "kilometre", "kilometres", "theatre", "theatres",
+            "programme", "programmes", "judgement", "judgements", "acknowledgement", "defence", "offence",
+            "licence", "licences", "practise", "practised", "practising", "catalogue", "dialogue",
+            "travelled", "travelling", "traveller", "travellers", "cancelled", "cancelling", "modelled",
+            "modelling", "labelled", "labelling", "counselled", "counselling", "enrolled", "enrolment",
+            "fulfil", "fulfils", "fulfilment", "skilful", "wilful", "grey", "tyre", "tyres", "kerb",
+            "aeroplane", "aluminium", "artefact", "artefacts", "cheque", "plough", "storey", "storeys");
+
+    // Bounded pool of at most 4 LanguageTool instances to prevent unbounded RAM growth across Tomcat threads.
+    private static final int MAX_POOL_SIZE = 4;
+    private static final BlockingQueue<JLanguageTool> POOL = new ArrayBlockingQueue<>(MAX_POOL_SIZE);
+    private static final AtomicInteger CREATED = new AtomicInteger(0);
+
+    private static JLanguageTool borrowTool() throws InterruptedException {
+        JLanguageTool tool = POOL.poll();
+        if (tool != null) return tool;
+        if (CREATED.incrementAndGet() <= MAX_POOL_SIZE) {
+            JLanguageTool lt = new JLanguageTool(Languages.getLanguageForShortCode("en-US"));
+            for (String ruleId : IGNORED_RULE_IDS) {
+                lt.disableRule(ruleId);
+            }
+            return lt;
         }
-        return lt;
-    });
+        CREATED.decrementAndGet();
+        return POOL.take();
+    }
+
+    private static void returnTool(JLanguageTool tool) {
+        if (tool != null) {
+            POOL.offer(tool);
+        }
+    }
 
     public record GrammarIssue(
             String ruleId,
@@ -66,8 +99,10 @@ public class SpeakingGrammarAnalyzer {
         if (transcript == null || transcript.isBlank()) return null;
         String text = transcript.trim();
         int wordCount = Math.max(1, text.split("\\s+").length);
+        JLanguageTool tool = null;
         try {
-            List<RuleMatch> matches = TOOL.get().check(text);
+            tool = borrowTool();
+            List<RuleMatch> matches = tool.check(text);
             List<GrammarIssue> issues = new ArrayList<>();
             int totalErrors = 0;
             for (RuleMatch match : matches) {
@@ -75,13 +110,13 @@ public class SpeakingGrammarAnalyzer {
                 if (IGNORED_RULE_IDS.contains(ruleId)) continue;
                 String categoryId = match.getRule() != null && match.getRule().getCategory() != null
                         && match.getRule().getCategory().getId() != null
-                        ? match.getRule().getCategory().getId().toString().toUpperCase(java.util.Locale.ROOT)
+                        ? match.getRule().getCategory().getId().toString().toUpperCase(Locale.ROOT)
                         : "";
                 if (IGNORED_CATEGORIES.contains(categoryId)) continue;
                 String snippet = text.substring(Math.max(0, Math.min(match.getFromPos(), text.length())),
                         Math.max(Math.max(0, Math.min(match.getFromPos(), text.length())), Math.min(match.getToPos(), text.length()))).trim();
-                // Do not flag capitalized proper nouns (e.g. Vietnamese cities like Dalat, Hanoi, Saigon) as English typos.
-                if ("MORFOLOGIK_RULE_EN_US".equals(ruleId) && isLikelyProperNoun(snippet)) {
+                // Do not flag capitalized proper nouns (e.g. Dalat, Hanoi) or standard British IELTS spellings (prioritise, labour, programmes).
+                if ("MORFOLOGIK_RULE_EN_US".equals(ruleId) && (isLikelyProperNoun(snippet) || isBritishIeltsSpelling(snippet))) {
                     continue;
                 }
                 totalErrors++;
@@ -100,14 +135,26 @@ public class SpeakingGrammarAnalyzer {
             // 0 errors -> 96; each ~1 error per 100 words reduces accuracy smoothly down to floor 35.
             double accuracy = Math.max(35.0, Math.min(96.0, Math.round((96.0 - per100 * 5.0) * 10.0) / 10.0));
             return new GrammarReport(totalErrors, per100, accuracy, issues, ENGINE);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (IOException | RuntimeException exception) {
             return null;
+        } finally {
+            returnTool(tool);
         }
     }
 
     private static boolean isLikelyProperNoun(String snippet) {
         if (snippet == null || snippet.length() < 2) return false;
         return Character.isUpperCase(snippet.charAt(0)) && snippet.matches("[A-Z][a-zA-Z'-]+");
+    }
+
+    private static boolean isBritishIeltsSpelling(String snippet) {
+        if (snippet == null || snippet.length() < 4) return false;
+        String lower = snippet.toLowerCase(Locale.ROOT);
+        if (BRITISH_IELTS_WORDS.contains(lower)) return true;
+        return lower.matches("[a-z]{3,}(ise|ises|ised|ising|isation|isations|yse|yses|ysed|ysing)");
     }
 
     private static String localizeMessage(String ruleId, String category, String rawMessage) {

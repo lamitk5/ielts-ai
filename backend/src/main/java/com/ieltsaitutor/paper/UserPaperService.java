@@ -153,6 +153,11 @@ public class UserPaperService {
         }
         List<PaperQuestion> questions = new ArrayList<>();
         for (String line : contentLines) {
+            String trimmedLine = line.trim();
+            // Skip short label/heading lines like "Questions:" or "Part 1:" when building cloze gaps.
+            if ((trimmedLine.endsWith(":") && trimmedLine.split("\\s+").length <= 3) || trimmedLine.split("\\s+").length < 4) {
+                continue;
+            }
             String span = contentWord(line, questions);
             if (span == null) continue;
             questions.add(new PaperQuestion("q" + (questions.size() + 1),

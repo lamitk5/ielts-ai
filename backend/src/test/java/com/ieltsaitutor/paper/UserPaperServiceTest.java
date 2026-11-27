@@ -59,4 +59,11 @@ class UserPaperServiceTest {
                 () -> new UserPaperService(provider, null).fromImage("reading", "note.png", "image/png", new byte[] {1, 2, 3}));
         assertTrue(error.getMessage().contains("ảnh"));
     }
+
+    @Test
+    void clozeSkipsShortHeadingLabelsLikeQuestions() {
+        String withLabel = "Campus Library Guide\nQuestions:\n" + SOURCE;
+        GeneratedPaper paper = new UserPaperService(null, null, true).fromText("reading", withLabel);
+        assertTrue(paper.exam().questions().stream().noneMatch(q -> "Questions".equalsIgnoreCase(q.answer())));
+    }
 }

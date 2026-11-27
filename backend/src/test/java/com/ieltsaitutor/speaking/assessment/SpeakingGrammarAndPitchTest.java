@@ -36,10 +36,10 @@ class SpeakingGrammarAndPitchTest {
                 "Yesterday I watched a football match with my brother and we ate pizza at home while cheering.");
         assertEquals(0, spokenCompound.errorCount(), "Spoken compound sentence should have 0 punctuation false positives");
 
-        // Capitalized Vietnamese proper nouns like Dalat must NOT be flagged as English spelling errors
+        // Capitalized Vietnamese proper nouns like Dalat & British IELTS spellings must NOT be flagged as English errors
         SpeakingGrammarAnalyzer.GrammarReport properNoun = analyzer.analyze(
-                "Last summer I travelled to Dalat with my family because the climate is cool.");
-        assertEquals(0, properNoun.errorCount(), "Proper noun Dalat should not be flagged as spelling error");
+                "Last summer I travelled to Dalat and universities should prioritise labour programmes with careful judgement.");
+        assertEquals(0, properNoun.errorCount(), "Proper noun Dalat and UK IELTS spellings should not be flagged as errors");
 
         // Long transcript with >10 errors must preserve true total errorCount while displaying at most 10 issues
         String manyErrors = "He have three dog and she don't likes books. ".repeat(5);

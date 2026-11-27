@@ -3,6 +3,7 @@ package com.ieltsaitutor.paper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -91,9 +92,16 @@ public class ContributedPaperBank {
             if (storageFile.getParent() != null) {
                 Files.createDirectories(storageFile.getParent());
             }
-            mapper.writerWithDefaultPrettyPrinter().writeValue(storageFile.toFile(), List.copyOf(papers));
-        } catch (IOException ignored) {
-            // Keep in-memory copy available even if disk write fails.
+            Path tmp = storageFile.resolveSibling(storageFile.getFileName().toString() + ".tmp");
+            mapper.writerWithDefaultPrettyPrinter().writeValue(tmp.toFile(), List.copyOf(papers));
+            try {
+                Files.move(tmp, storageFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException atomicUnsupported) {
+                Files.move(tmp, storageFile, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException ex) {
+            org.slf4j.LoggerFactory.getLogger(ContributedPaperBank.class)
+                    .warn("Failed to persist contributed papers to {}", storageFile, ex);
         }
     }
 

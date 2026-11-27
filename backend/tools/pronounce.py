@@ -222,8 +222,8 @@ def levenshtein_ratio(a: list[str], b: list[str]) -> float:
 
 
 def try_wav2vec2_phonemes(samples: np.ndarray, sample_rate: int, words: list[dict]) -> tuple[str, list[dict], float | None]:
-    """Optional local wav2vec2 phoneme recognizer (runs on CUDA RTX GPU if available, else CPU)."""
-    if os.environ.get("SPEAKING_WAV2VEC2_ENABLED", "true").lower() == "false":
+    """Optional local wav2vec2 phoneme recognizer (strictly opt-in via SPEAKING_WAV2VEC2_ENABLED=true)."""
+    if os.environ.get("SPEAKING_WAV2VEC2_ENABLED", "false").lower() != "true":
         return "", [], None
     try:
         import torch

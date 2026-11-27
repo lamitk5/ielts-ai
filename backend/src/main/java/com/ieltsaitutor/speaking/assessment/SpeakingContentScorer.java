@@ -45,7 +45,7 @@ public final class SpeakingContentScorer {
             Set.of("tech", "technology", "digital", "app", "phone", "laptop", "computer", "screen", "online", "internet", "tool", "software", "automat", "ai", "media", "news"),
             Set.of("health", "exercise", "sport", "run", "gym", "walk", "habit", "sleep", "diet", "food", "cook", "meal", "energy", "stress", "mood", "fitness"),
             Set.of("work", "job", "career", "office", "company", "team", "skill", "salary", "profession", "productive", "deadline", "project", "manager"),
-            Set.of("travel", "trip", "journey", "visit", "museum", "historic", "building", "heritage", "culture", "architecture", "tourist"));
+            Set.of("travel", "trip", "journey", "visit", "museum", "historic", "building", "heritage", "culture", "architecture", "tourist", "beach", "hotel", "seafood", "island", "flight", "coast", "mountain", "scenery", "holiday", "vacation"));
 
     private static final Set<String> STOPWORDS = Set.of(
             "a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "at", "for", "with", "about", "your", "you", "do", "does",
@@ -209,14 +209,14 @@ public final class SpeakingContentScorer {
             band += 0.5;
         }
         // Require genuinely rich academic/advanced vocabulary density to reach Band 7.5-8.0.
-        if (longRatio < 0.14 || diversity < 0.72) {
+        if (distinctLongWords < 10 || longRatio < 0.16 || diversity < 0.74) {
             band = Math.min(band, 7.0);
         }
         // Heavy repetition (low MATTR) or frequent basic grammar errors cap Lexical Resource.
         if (words.size() >= 25 && diversity < 0.55) band = Math.min(band, 5.0);
         else if (words.size() >= 25 && diversity < 0.62) band = Math.min(band, 5.5);
-        if (grammarReport != null && grammarReport.errorsPer100Words() >= 6.0 && longRatio < 0.12) {
-            band = Math.min(band, 6.0);
+        if (grammarReport != null && grammarReport.errorsPer100Words() >= 5.0 && longRatio < 0.14) {
+            band = Math.min(band, 5.5);
         }
         // Short turns cannot prove Band 7-8 lexical range via MATTR alone.
         if (words.size() < 20) band = Math.min(band, 5.5);
@@ -254,12 +254,14 @@ public final class SpeakingContentScorer {
         if (words < 30) combined = Math.min(combined, 6.0);
         if (report.errorsPer100Words() >= 20.0) combined = Math.min(combined, 4.0);
         else if (report.errorsPer100Words() >= 12.0) combined = Math.min(combined, 5.0);
+        else if (report.errorsPer100Words() >= 5.0) combined = Math.min(combined, 5.5);
+        else if (report.errorCount() >= 1) combined = Math.min(combined, 7.5);
         double rounded = roundHalf(combined);
         return Math.max(3.0, Math.min(8.0, rounded));
     }
 
     /** Computes 0..100 topic relevance using direct keyword overlap plus IELTS semantic domain clusters. */
-    static double topicRelevanceScore(String prompt, List<String> spoken) {
+    public static double topicRelevanceScore(String prompt, List<String> spoken) {
         if (prompt == null || prompt.isBlank() || spoken.isEmpty()) return 100.0;
         Set<String> spokenStems = new HashSet<>();
         for (String word : spoken) {

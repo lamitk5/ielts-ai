@@ -98,4 +98,9 @@ public final class WritingTaskBank {
     public static List<WritingTask> all() {
         return TASKS;
     }
+
+    public static java.util.Optional<WritingTask> findById(String taskId) {
+        if (taskId == null || taskId.isBlank()) return java.util.Optional.empty();
+        return TASKS.stream().filter(task -> task.id().equalsIgnoreCase(taskId.trim())).findFirst();
+    }
 }

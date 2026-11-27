@@ -181,12 +181,13 @@ public class MockTestGradingService {
     }
 
     private LearnerResult gradeSampleListening(MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
+        if (allBlank(answers)) return null;
         int score = 0;
-        if (norm(answers.get("q1")).contains("tuesday")) score++;
+        if (norm(answers.get("q1")).contains("thursday")) score++;
         String q2 = norm(answers.get("q2"));
-        if (q2.contains("9:30") || q2.contains("9.30") || q2.contains("nine thirty")) score++;
+        if (q2.equals("2") || q2.contains("2:00") || q2.contains("two") || q2.contains("14:00")) score++;
         String q3 = norm(answers.get("q3"));
-        if (q3.contains("14") || q3.contains("fourteen")) score++;
+        if (q3.equals("2") || q3.contains("level 2") || q3.contains("level two") || q3.contains("two") || q3.contains("second")) score++;
         if (norm(answers.get("q4")).contains("student card")) score++;
         double band = objectiveBand(score, 4);
         BigDecimal acc = BigDecimal.valueOf(score / 4.0).setScale(2, RoundingMode.HALF_UP);
@@ -198,6 +199,7 @@ public class MockTestGradingService {
     }
 
     private LearnerResult gradeSampleReading(MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
+        if (allBlank(answers)) return null;
         int score = 0;
         if ("true".equals(norm(answers.get("q1")))) score++;
         if ("false".equals(norm(answers.get("q2")))) score++;
@@ -217,9 +219,13 @@ public class MockTestGradingService {
         if (essay == null || essay.isBlank()) {
             essay = answers.values().stream().filter(v -> v != null && !v.isBlank()).findFirst().orElse("");
         }
+        if (essay == null || essay.trim().split("\\s+").length < 20) {
+            return null;
+        }
         LocalWritingAssessor assessor = localWritingAssessor != null ? localWritingAssessor : new LocalWritingAssessor(grammarAnalyzer);
-        WritingAssessment assessed = assessor.assess(userId, "task-2-mock-01", "TASK_2", essay);
-        Double band = essay.isBlank() ? 4.0 : assessed.overallBandEstimate();
+        WritingAssessment assessed = assessor.assess(userId, "task-2-opinion-01", "TASK_2", essay);
+        Double band = assessed.overallBandEstimate();
+        if (band == null) return null;
         LearnerResult.EvaluationSummary eval = new LearnerResult.EvaluationSummary(
                 UUID.randomUUID(), 1, band, assessed.criteria(), assessed.strengths(), assessed.issues(),
                 assessed.suggestions(), assessed.suggestions(), "LOCAL_LANGUAGETOOL", "GRADED",
@@ -236,23 +242,31 @@ public class MockTestGradingService {
         if (transcript == null || transcript.isBlank()) {
             transcript = answers.values().stream().filter(v -> v != null && !v.isBlank()).findFirst().orElse("");
         }
-        SpeakingGrammarAnalyzer.GrammarReport grammar = (grammarAnalyzer != null && !transcript.isBlank())
+        if (transcript == null || transcript.isBlank()) {
+            return null;
+        }
+        SpeakingGrammarAnalyzer.GrammarReport grammar = grammarAnalyzer != null
                 ? grammarAnalyzer.analyze(transcript) : null;
         SpeakingContentScorer.ContentScore scored = SpeakingContentScorer.score(
                 "PART_2",
-                "Describe a useful decision you made about your studies.",
+                "Describe an important decision you made in your academic or professional life.",
                 transcript,
                 null,
                 grammar);
-        Double band = scored.overall() != null ? scored.overall() : 4.0;
+        Double band = scored.overall();
+        if (band == null) return null;
         LearnerResult.SpeakingSummary summary = new LearnerResult.SpeakingSummary(
-                section.id(), section.practiceId(), transcript.isBlank() ? "NO_SPEECH" : "PROCESSED",
+                section.id(), section.practiceId(), "PROCESSED",
                 transcript, "local-mock-transcript", false);
         return new LearnerResult(
                 section.id(), "SPEAKING", section.practiceId(), section.practiceVersionId(),
                 "GRADED", ResultStatus.READY, submittedAt, elapsed, null, null, null, band,
                 "Band ước lượng", SpeakingContentScorer.DISCLAIMER, null, null,
                 List.of(), List.of(), summary, List.of(), null);
+    }
+
+    private static boolean allBlank(Map<String, String> answers) {
+        return answers == null || answers.values().stream().allMatch(v -> v == null || v.isBlank());
     }
 
     private static double objectiveBand(int score, int total) {

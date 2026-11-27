@@ -69,7 +69,7 @@ public class UserPaperController {
             throw new IllegalArgumentException("Đăng nhập để ghi nguồn người thêm đề.");
         }
         String name = principal.firstName() == null || principal.firstName().isBlank()
-                ? principal.email() : principal.firstName();
+                ? "Người học" : principal.firstName().trim();
         return bank.admit(paper, principal.userId().toString(), name);
     }
 

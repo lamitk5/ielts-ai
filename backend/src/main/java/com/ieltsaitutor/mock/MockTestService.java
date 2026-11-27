@@ -166,6 +166,12 @@ public class MockTestService {
 
         MockTestSession next = stateMachine.transition(current, command);
 
+        // Extend expiresAt by the remaining time when resuming from PAUSE so learners are never penalized for paused time.
+        if (command == MockTestCommand.RESUME) {
+            int remaining = Math.max(1, current.totalTimeLimitSeconds() - current.elapsedSeconds());
+            next = next.withTiming(current.elapsedSeconds(), Instant.now().plusSeconds(remaining));
+        }
+
         // Update section completion states so local-draft sessions accurately reflect progress.
         List<MockTestSection> currentSections = current.sections();
         if (command == MockTestCommand.NEXT_SECTION && !currentSections.isEmpty()) {
