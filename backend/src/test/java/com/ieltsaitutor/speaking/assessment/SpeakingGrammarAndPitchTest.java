@@ -38,7 +38,7 @@ class SpeakingGrammarAndPitchTest {
 
         // Capitalized Vietnamese proper nouns like Dalat & British IELTS spellings must NOT be flagged as English errors
         SpeakingGrammarAnalyzer.GrammarReport properNoun = analyzer.analyze(
-                "Last summer I travelled to Dalat and universities should prioritise labour programmes with careful judgement.");
+                "Last summer I travelled to Dalat and universities should prioritise academic rigour and labour programmes with careful judgement.");
         assertEquals(0, properNoun.errorCount(), "Proper noun Dalat and UK IELTS spellings should not be flagged as errors");
 
         // Long transcript with >10 errors must preserve true total errorCount while displaying at most 10 issues

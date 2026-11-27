@@ -115,8 +115,10 @@ public class SpeakingGrammarAnalyzer {
                 if (IGNORED_CATEGORIES.contains(categoryId)) continue;
                 String snippet = text.substring(Math.max(0, Math.min(match.getFromPos(), text.length())),
                         Math.max(Math.max(0, Math.min(match.getFromPos(), text.length())), Math.min(match.getToPos(), text.length()))).trim();
-                // Do not flag capitalized proper nouns (e.g. Dalat, Hanoi) or standard British IELTS spellings (prioritise, labour, programmes).
-                if ("MORFOLOGIK_RULE_EN_US".equals(ruleId) && (isLikelyProperNoun(snippet) || isBritishIeltsSpelling(snippet))) {
+                String rawMsg = match.getMessage() == null ? "" : match.getMessage();
+                // Do not flag capitalized proper nouns (e.g. Dalat, Hanoi) or standard British IELTS spellings (rigour, prioritise, labour, programmes).
+                if (rawMsg.contains("is British English")
+                        || ("MORFOLOGIK_RULE_EN_US".equals(ruleId) && (isLikelyProperNoun(snippet) || isBritishIeltsSpelling(snippet)))) {
                     continue;
                 }
                 totalErrors++;
