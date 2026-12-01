@@ -8,15 +8,46 @@ function fold(value) {
   return String(value ?? '').trim().toLowerCase().replace(/[’‘ʼ]/g, "'").replace(/\s+/g, ' ')
 }
 
+const INCLUDES_EXTRAS = new Set([
+  'a', 'an', 'the', 'at', 'on', 'in', 'of', 'to', 'for',
+  "o'clock", 'pounds', 'hours', 'minutes', 'floor', 'level', 'room',
+  'one', 'morning', 'afternoon', 'evening', 'night',
+])
+
 function words(value) {
   const text = String(value ?? '').trim()
   return text ? text.split(/\s+/).length : 0
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function answerWords(text) {
+  return text ? text.split(' ').filter(Boolean) : []
+}
+
+export function matchesIncludes(answer, token) {
+  const text = fold(answer)
+  const expected = fold(token)
+  if (!expected) return false
+  if (expected.includes(' ')) {
+    const phrase = expected.split(' ').map(escapeRegExp).join('\\s+')
+    return new RegExp(`\\b${phrase}\\b`).test(text)
+  }
+  if (/^\d+$/.test(expected)) {
+    if (!new RegExp(`(?<!\\d)${expected}(?!\\d)`).test(text)) return false
+    const time = new RegExp(`^${expected}:\\d{2}$`)
+    return answerWords(text).every((word) => word === expected || time.test(word) || INCLUDES_EXTRAS.has(word))
+  }
+  if (!new RegExp(`\\b${escapeRegExp(expected)}\\b`).test(text)) return false
+  return answerWords(text).every((word) => word === expected || INCLUDES_EXTRAS.has(word))
+}
+
 function gradeKeyed(question, value) {
   const text = fold(value)
   const correct = (question.accept ?? []).some((answer) => (
-    question.match === 'includes' ? text.includes(answer) : text === answer
+    question.match === 'includes' ? matchesIncludes(text, answer) : text === answer
   ))
   const written = String(value ?? '').trim() || '(để trống)'
   return {

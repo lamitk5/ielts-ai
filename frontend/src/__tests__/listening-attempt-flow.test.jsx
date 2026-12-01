@@ -28,6 +28,12 @@ describe('truthful Listening workspace', () => {
     expect(screen.queryByRole('button', { name: /phát audio|nghe lại/i })).not.toBeInTheDocument()
   })
 
+  test('renders the prompt when a question has no options', () => {
+    const prompt = 'Where should candidates wait?'
+    expect(() => render(<ListeningPracticeWorkspace questions={[{ id: 'listening-q-missing', prompt }]} />)).not.toThrow()
+    expect(screen.getByRole('heading', { name: prompt })).toBeInTheDocument()
+  })
+
   test('keeps objective answers keyboard reachable', async () => {
     const user = userEvent.setup()
     const onAnswer = vi.fn()

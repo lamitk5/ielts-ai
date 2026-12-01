@@ -74,6 +74,16 @@ describe('Single-skill exam rooms', () => {
     expect(screen.getByText(/Đúng/)).toBeInTheDocument()
   })
 
+  it('accepts Thursday the twelfth on the booking day', () => {
+    renderExam('/practice/exam/listening')
+
+    fireEvent.change(screen.getByLabelText(/Which day is the room booked/), { target: { value: 'Thursday the twelfth' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Nộp cho Én' }))
+
+    expect(screen.getByText(/Đúng/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Which day is the room booked/)).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('gives Part 2 one minute to prepare before recording', () => {
     renderExam('/practice/exam/speaking/part2-quiet-place')
 

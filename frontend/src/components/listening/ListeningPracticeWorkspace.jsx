@@ -26,7 +26,7 @@ export function ListeningPracticeWorkspace({ questions = [], answers = {}, onAns
           <p className="practice-question-number">CÂU {index + 1}</p>
           <h2>{question.prompt}</h2>
           <div className="practice-options" role="radiogroup" aria-label={`Đáp án cho câu ${index + 1}`}>
-            {question.options.map((option, optionIndex) => {
+            {(question.options ?? []).map((option, optionIndex) => {
               const value = String.fromCharCode(65 + optionIndex)
               return (
                 <label key={option} className="practice-option">

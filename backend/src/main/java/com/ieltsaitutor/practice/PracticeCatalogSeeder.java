@@ -194,22 +194,34 @@ public class PracticeCatalogSeeder {
                         List.of(
                                 new PracticeQuestion(
                                         "lp1-q1",
-                                        "Audio context: The officer says 'Oak House is fully booked, so we have placed you in Cedar Hall.' Which residence is assigned?",
+                                        "Which residence is assigned?",
                                         List.of("Oak House", "Cedar Hall", "Maple Court", "River Wing"),
                                         "B",
                                         "Oak House is a distractor (fully booked); the confirmed placement is Cedar Hall."),
                                 new PracticeQuestion(
                                         "lp1-q2",
-                                        "Audio context: 'Weekly rent is £165, wait—that was last year's rate; from September it is £172 including utilities.' What is the current weekly rent?",
+                                        "What is the current weekly rent?",
                                         List.of("£160", "£165", "£172", "£185"),
                                         "C",
                                         "Classic IELTS self-correction trap: £165 is last year's rate; £172 is the current rate."),
                                 new PracticeQuestion(
                                         "lp1-q3",
-                                        "Audio context: 'Check-in desks open on 14 September, though international students may collect keys from 12 September.' When can international students collect keys?",
+                                        "When can international students collect keys?",
                                         List.of("10 September", "12 September", "14 September", "16 September"),
                                         "B",
-                                        "14 September is standard check-in; international students can collect keys earlier on 12 September."))),
+                                        "14 September is standard check-in; international students can collect keys earlier on 12 September.")),
+                        new PracticePassage(
+                                "University Hall Accommodation Enquiry",
+                                List.of(
+                                        new PracticeParagraph(
+                                                "lp1-p1",
+                                                "The officer says 'Oak House is fully booked, so we have placed you in Cedar Hall.'"),
+                                        new PracticeParagraph(
+                                                "lp1-p2",
+                                                "Weekly rent is £165, wait—that was last year's rate; from September it is £172 including utilities."),
+                                        new PracticeParagraph(
+                                                "lp1-p3",
+                                                "Check-in desks open on 14 September, though international students may collect keys from 12 September.")))),
                 new PracticeSet(
                         "listening-part3-research-design",
                         "Listening",
@@ -218,22 +230,34 @@ public class PracticeCatalogSeeder {
                         List.of(
                                 new PracticeQuestion(
                                         "lp3-q1",
-                                        "Audio context: Leo suggests interviewing 80 commuters, Maya worries about transcription time, and Dr Patel advises focusing on 35 in-depth interviews. What sample size do they agree on?",
+                                        "What sample size do they agree on?",
                                         List.of("20 commuters", "35 commuters", "50 commuters", "80 commuters"),
                                         "B",
                                         "80 was Leo's initial proposal before Dr Patel guided the team to 35 in-depth interviews."),
                                 new PracticeQuestion(
                                         "lp3-q2",
-                                        "Audio context: Maya says 'Online forms had low response rates in previous cohorts, so we'll conduct face-to-face station intercepts.' Which data collection method will they use?",
+                                        "Which data collection method will they use?",
                                         List.of("Online questionnaires", "Telephone polls", "Face-to-face station intercepts", "Postal surveys"),
                                         "C",
                                         "Online questionnaires are mentioned and rejected due to low response rates."),
                                 new PracticeQuestion(
                                         "lp3-q3",
-                                        "Audio context: Who is responsible for drafting the ethics consent sheet? (Leo: 'I'll calibrate the audio recorders if Maya drafts the consent sheet.')",
+                                        "Who is responsible for drafting the ethics consent sheet?",
                                         List.of("Leo", "Maya", "Dr Patel", "The station manager"),
                                         "B",
-                                        "Leo handles recorders while Maya drafts the ethics consent sheet."))),
+                                        "Leo handles recorders while Maya drafts the ethics consent sheet.")),
+                        new PracticePassage(
+                                "Fieldwork Methodology Tutorial",
+                                List.of(
+                                        new PracticeParagraph(
+                                                "lp3-p1",
+                                                "Leo suggests interviewing 80 commuters, Maya worries about transcription time, and Dr Patel advises focusing on 35 in-depth interviews."),
+                                        new PracticeParagraph(
+                                                "lp3-p2",
+                                                "Maya says 'Online forms had low response rates in previous cohorts, so we'll conduct face-to-face station intercepts.'"),
+                                        new PracticeParagraph(
+                                                "lp3-p3",
+                                                "Leo: 'I'll calibrate the audio recorders if Maya drafts the consent sheet.'")))),
                 new PracticeSet(
                         "listening-part4-sleep-consolidation",
                         "Listening",
@@ -242,22 +266,34 @@ public class PracticeCatalogSeeder {
                         List.of(
                                 new PracticeQuestion(
                                         "lp4-q1",
-                                        "Lecture excerpt: 'During slow-wave sleep, the hippocampus replays newly encoded sequences to the neocortex for long-term storage.' Where are memories transferred for long-term storage?",
+                                        "Where are memories transferred for long-term storage?",
                                         List.of("The amygdala", "The neocortex", "The optic nerve", "The brainstem"),
                                         "B",
                                         "The hippocampus replays sequences toward the neocortex for permanent storage."),
                                 new PracticeQuestion(
                                         "lp4-q2",
-                                        "Lecture excerpt: 'Caffeine consumed within six hours of bedtime reduced deep-sleep duration even when subjects fell asleep on schedule.' What was reduced?",
+                                        "What was reduced?",
                                         List.of("Total waking vocabulary", "Deep-sleep duration", "Morning appetite", "Room temperature sensitivity"),
                                         "B",
                                         "Falling asleep on schedule did not prevent a reduction in deep-sleep duration."),
                                 new PracticeQuestion(
                                         "lp4-q3",
-                                        "Lecture excerpt: 'Brief daytime naps of 20 minutes sharpen alertness without triggering sleep inertia—the grogginess linked to waking from deeper stages.' Why keep naps around 20 minutes?",
+                                        "Why keep naps around 20 minutes?",
                                         List.of("To avoid sleep inertia", "To replace nighttime sleep", "To lower blood pressure permanently", "To induce lucid dreams"),
                                         "A",
-                                        "Short 20-minute naps restore alertness before deep-stage sleep inertia sets in."))),
+                                        "Short 20-minute naps restore alertness before deep-stage sleep inertia sets in.")),
+                        new PracticePassage(
+                                "Academic Lecture on Memory Consolidation",
+                                List.of(
+                                        new PracticeParagraph(
+                                                "lp4-p1",
+                                                "During slow-wave sleep, the hippocampus replays newly encoded sequences to the neocortex for long-term storage."),
+                                        new PracticeParagraph(
+                                                "lp4-p2",
+                                                "Caffeine consumed within six hours of bedtime reduced deep-sleep duration even when subjects fell asleep on schedule."),
+                                        new PracticeParagraph(
+                                                "lp4-p3",
+                                                "Brief daytime naps of 20 minutes sharpen alertness without triggering sleep inertia—the grogginess linked to waking from deeper stages.")))),
                 new PracticeSet(
                         "reading-academic-glass-optics",
                         "Reading",
@@ -410,22 +446,34 @@ public class PracticeCatalogSeeder {
                         List.of(
                                 new PracticeQuestion(
                                         "ls1-q1",
-                                        "Audio context: 'Full peak membership is £48 a month, whereas off-peak—before 4 p.m. on weekdays—is £31.' The caller works evenings and picks off-peak. What is the monthly fee?",
+                                        "What is the monthly fee?",
                                         List.of("£25", "£31", "£40", "£48"),
                                         "B",
                                         "£48 is peak membership; the caller selects the £31 off-peak option."),
                                 new PracticeQuestion(
                                         "ls1-q2",
-                                        "Audio context: 'Our induction sessions normally run on Mondays, except this week we moved it to Wednesday at 10:15.' When is this week's induction?",
+                                        "When is this week's induction?",
                                         List.of("Monday 10:15", "Tuesday 10:15", "Wednesday 10:15", "Friday 10:15"),
                                         "C",
                                         "Monday is the usual schedule, overridden for this week by Wednesday at 10:15."),
                                 new PracticeQuestion(
                                         "ls1-q3",
-                                        "Audio context: 'We provide towels free of charge, so just bring a padlock for the locker and clean indoor trainers.' What must the new member bring?",
+                                        "What must the new member bring?",
                                         List.of("A beach towel", "A locker padlock and clean indoor trainers", "A swimming cap only", "A printed bank statement"),
                                         "B",
-                                        "Towels are provided free; a padlock and clean indoor trainers are required."))),
+                                        "Towels are provided free; a padlock and clean indoor trainers are required.")),
+                        new PracticePassage(
+                                "Community Aquatics & Sports Club Registration",
+                                List.of(
+                                        new PracticeParagraph(
+                                                "ls1-p1",
+                                                "Full peak membership is £48 a month, whereas off-peak—before 4 p.m. on weekdays—is £31. The caller works evenings and picks off-peak."),
+                                        new PracticeParagraph(
+                                                "ls1-p2",
+                                                "Our induction sessions normally run on Mondays, except this week we moved it to Wednesday at 10:15."),
+                                        new PracticeParagraph(
+                                                "ls1-p3",
+                                                "We provide towels free of charge, so just bring a padlock for the locker and clean indoor trainers.")))),
                 new PracticeSet(
                         "listening-part2-botanical-conservatory",
                         "Listening",
@@ -434,22 +482,34 @@ public class PracticeCatalogSeeder {
                         List.of(
                                 new PracticeQuestion(
                                         "ls2-q1",
-                                        "Audio context: 'The Cloud Forest Dome closes early at 4:30 for misting maintenance, though the main gardens stay open until 6:00.' When does the Cloud Forest Dome close?",
+                                        "When does the Cloud Forest Dome close?",
                                         List.of("4:00", "4:30", "5:30", "6:00"),
                                         "B",
                                         "6:00 is the outer gardens' closing time; the Cloud Forest Dome closes at 4:30."),
                                 new PracticeQuestion(
                                         "ls2-q2",
-                                        "Audio context: 'Handheld cameras are welcome throughout the glasshouse, but tripods are restricted to Tuesday mornings so walkways stay clear.' When are tripods allowed?",
+                                        "When are tripods allowed?",
                                         List.of("Every afternoon", "Tuesday mornings only", "Weekends only", "Never permitted"),
                                         "B",
                                         "Tripods are limited to Tuesday mornings to avoid blocking narrow paths."),
                                 new PracticeQuestion(
                                         "ls2-q3",
-                                        "Audio context: 'Follow the gravel path past the lily pond; the Alpine Pavilion sits directly behind the herb terrace.' Where is the Alpine Pavilion?",
+                                        "Where is the Alpine Pavilion?",
                                         List.of("Inside the gift shop", "Behind the herb terrace", "Before the lily pond", "At the car park gate"),
                                         "B",
-                                        "The speaker explicitly places the Alpine Pavilion directly behind the herb terrace."))),
+                                        "The speaker explicitly places the Alpine Pavilion directly behind the herb terrace.")),
+                        new PracticePassage(
+                                "Botanical Conservatory Orientation Talk",
+                                List.of(
+                                        new PracticeParagraph(
+                                                "ls2-p1",
+                                                "The Cloud Forest Dome closes early at 4:30 for misting maintenance, though the main gardens stay open until 6:00."),
+                                        new PracticeParagraph(
+                                                "ls2-p2",
+                                                "Handheld cameras are welcome throughout the glasshouse, but tripods are restricted to Tuesday mornings so walkways stay clear."),
+                                        new PracticeParagraph(
+                                                "ls2-p3",
+                                                "Follow the gravel path past the lily pond; the Alpine Pavilion sits directly behind the herb terrace.")))),
                 new PracticeSet(
                         "listening-part4-ancient-trade",
                         "Listening",
@@ -458,21 +518,33 @@ public class PracticeCatalogSeeder {
                         List.of(
                                 new PracticeQuestion(
                                         "ls4-q1",
-                                        "Lecture excerpt: 'Predictable seasonal monsoon winds reversed twice a year, letting wooden dhows sail east in summer and return west in winter.' What enabled two-way voyages?",
+                                        "What enabled two-way voyages?",
                                         List.of("Steam engines", "Seasonal reversing monsoon winds", "Undersea currents only", "Coastal lighthouses"),
                                         "B",
                                         "Twice-yearly monsoon wind reversals powered outbound summer and return winter crossings."),
                                 new PracticeQuestion(
                                         "ls4-q2",
-                                        "Lecture excerpt: 'Because spices and textiles decay rapidly in humid soil, archaeologists trace maritime networks primarily through durable pottery shards.' Which artefact survives best?",
+                                        "Which artefact survives best?",
                                         List.of("Silk robes", "Peppercorns", "Pottery shards", "Wooden sails"),
                                         "C",
                                         "Spices and textiles decompose, leaving ceramic/pottery shards as primary durable evidence."),
                                 new PracticeQuestion(
                                         "ls4-q3",
-                                        "Lecture excerpt: 'Harbour towns acted not merely as warehouses, but as cosmopolitan hubs where navigational charts and astronomical methods were exchanged.' What else was exchanged besides cargo?",
+                                        "What else was exchanged besides cargo?",
                                         List.of("Navigational charts and astronomical knowledge", "Steel railway tracks", "Printed newspapers", "Coal reserves"),
                                         "A",
-                                        "Ports facilitated intellectual exchange of charts and astronomy alongside commercial goods."))));
+                                        "Ports facilitated intellectual exchange of charts and astronomy alongside commercial goods.")),
+                        new PracticePassage(
+                                "Lecture on Monsoon Maritime Trade Routes",
+                                List.of(
+                                        new PracticeParagraph(
+                                                "ls4-p1",
+                                                "Predictable seasonal monsoon winds reversed twice a year, letting wooden dhows sail east in summer and return west in winter."),
+                                        new PracticeParagraph(
+                                                "ls4-p2",
+                                                "Because spices and textiles decay rapidly in humid soil, archaeologists trace maritime networks primarily through durable pottery shards."),
+                                        new PracticeParagraph(
+                                                "ls4-p3",
+                                                "Harbour towns acted not merely as warehouses, but as cosmopolitan hubs where navigational charts and astronomical methods were exchanged.")))));
     }
 }

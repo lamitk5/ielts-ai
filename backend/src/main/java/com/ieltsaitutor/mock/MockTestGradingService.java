@@ -276,14 +276,49 @@ public class MockTestGradingService {
     static int listeningCorrectCount(Map<String, String> answers) {
         if (answers == null) return 0;
         int score = 0;
-        if (norm(answers.get("q1")).equals("thursday")) score++;
+        if (bookingThursday(answers.get("q1"))) score++;
         String q2 = norm(answers.get("q2"));
         if (q2.equals("2") || q2.equals("two") || q2.equals("2:00") || q2.equals("two o'clock")
                 || q2.equals("2 o'clock") || q2.equals("14:00")) score++;
         String q3 = norm(answers.get("q3"));
         if (q3.equals("2") || q3.equals("two") || q3.equals("level 2") || q3.equals("level two")) score++;
-        if (norm(answers.get("q4")).contains("student card")) score++;
+        if (studentCard(answers.get("q4"))) score++;
         return score;
+    }
+
+    private static boolean bookingThursday(String raw) {
+        String text = norm(raw);
+        if (!hasWord(text, "thursday")) return false;
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            if (!word.equals("thursday") && !word.equals("the")
+                    && !word.equals("twelfth") && !word.equals("afternoon")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean studentCard(String raw) {
+        String text = norm(raw);
+        String padded = " " + text + " ";
+        String marker = " student card ";
+        int at = padded.indexOf(marker);
+        if (at < 0) return false;
+        String rest = (padded.substring(0, at) + " " + padded.substring(at + marker.length())).trim();
+        if (rest.isEmpty()) return true;
+        for (String word : rest.split(" ")) {
+            if (word.isEmpty()) continue;
+            if (!word.equals("a") && !word.equals("an") && !word.equals("the")) return false;
+        }
+        return true;
+    }
+
+    private static boolean hasWord(String text, String word) {
+        for (String part : text.split(" ")) {
+            if (part.equals(word)) return true;
+        }
+        return false;
     }
 
     private static String norm(String raw) {

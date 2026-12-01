@@ -30,10 +30,10 @@ public class SamplePracticeScorer {
 
     private static Map<String, Boolean> listening(Map<String, String> answers) {
         Map<String, Boolean> questions = new LinkedHashMap<>();
-        questions.put("q1", equalsNormalized(answers.get("q1"), "thursday"));
+        questions.put("q1", bookingThursday(answers.get("q1")));
         questions.put("q2", timeTwo(answers.get("q2")));
         questions.put("q3", levelTwo(answers.get("q3")));
-        questions.put("q4", containsStudentCard(answers.get("q4")));
+        questions.put("q4", studentCard(answers.get("q4")));
         return questions;
     }
 
@@ -57,8 +57,42 @@ public class SamplePracticeScorer {
         return value.equals("2") || value.equals("two") || value.equals("level 2") || value.equals("level two");
     }
 
-    private static boolean containsStudentCard(String raw) {
-        return fold(raw).contains("student card");
+    private static boolean bookingThursday(String raw) {
+        String text = fold(raw);
+        if (!hasWord(text, "thursday")) return false;
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) continue;
+            if (!word.equals("thursday") && !word.equals("the")
+                    && !word.equals("twelfth") && !word.equals("afternoon")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean studentCard(String raw) {
+        return articlePhrase(fold(raw), "student card");
+    }
+
+    private static boolean articlePhrase(String text, String phrase) {
+        String padded = " " + text + " ";
+        String marker = " " + phrase + " ";
+        int at = padded.indexOf(marker);
+        if (at < 0) return false;
+        String rest = (padded.substring(0, at) + " " + padded.substring(at + marker.length())).trim();
+        if (rest.isEmpty()) return true;
+        for (String word : rest.split(" ")) {
+            if (word.isEmpty()) continue;
+            if (!word.equals("a") && !word.equals("an") && !word.equals("the")) return false;
+        }
+        return true;
+    }
+
+    private static boolean hasWord(String text, String word) {
+        for (String part : text.split(" ")) {
+            if (part.equals(word)) return true;
+        }
+        return false;
     }
 
     private static boolean equalsNormalized(String raw, String expected) {

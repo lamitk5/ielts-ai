@@ -157,4 +157,19 @@ class MockTestGradingServiceTest {
                 "q3", "two o'clock",
                 "q4", "passport")));
     }
+
+    @Test
+    void listeningSampleAcceptsTheScriptDayAndRejectsALongerCardPhrase() {
+        assertEquals(2, MockTestGradingService.listeningCorrectCount(Map.of(
+                "q1", "Thursday the twelfth",
+                "q2", "12:00",
+                "q3", "two o'clock",
+                "q4", "a student card")));
+        assertEquals(1, MockTestGradingService.listeningCorrectCount(Map.of(
+                "q1", "Thursday afternoon")));
+        assertEquals(0, MockTestGradingService.listeningCorrectCount(Map.of(
+                "q1", "not Thursday",
+                "q3", "two o'clock",
+                "q4", "student card number")));
+    }
 }

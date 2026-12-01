@@ -166,7 +166,7 @@ export default function ExamHall({
               size="sm"
               onClick={skill === 'LISTENING' ? speakSampleScript : speakExaminerGreeting}
               className="text-xs"
-              title="Kiểm tra âm thanh giám khảo"
+              title={skill === 'LISTENING' ? 'Đọc lời thoại mẫu' : 'Kiểm tra âm thanh giám khảo'}
             >
               {skill === 'LISTENING' ? '🔊 Nghe băng mẫu' : '🔊 Nghe giám khảo chào'}
             </Button>
@@ -195,7 +195,7 @@ export default function ExamHall({
                   Phòng Thi Nghe · Listening Lab
                 </h2>
                 <p className="text-xs text-[var(--text-secondary,#b7c0cf)] mt-1">
-                  Đoạn băng mô phỏng đoạn hội thoại mẫu. Nghe cẩn thận và điền câu trả lời vào phiếu bài làm.
+                  Đây là lời thoại in trên màn hình. Trình duyệt có thể đọc to; không có file ghi âm của kỳ thi.
                 </p>
               </div>
 
@@ -207,7 +207,7 @@ export default function ExamHall({
                   disabled={!speechReady}
                   className="shadow-md"
                 >
-                  ▶ Phát audio mẫu
+                  ▶ Đọc lời thoại
                 </Button>
                 <Button
                   variant="secondary"
@@ -224,7 +224,7 @@ export default function ExamHall({
               <div className="mt-4 pt-4 border-t border-[var(--border,rgba(229,201,130,0.16))]">
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-light,#e5c982)]">
-                    Băng ghi âm mẫu (Transcript)
+                    Lời thoại (không phải file ghi âm)
                   </h4>
                   <span className="text-[11px] text-[var(--text-muted,#929cad)]">
                     Chủ đề: {SAMPLE_LISTENING.title}
