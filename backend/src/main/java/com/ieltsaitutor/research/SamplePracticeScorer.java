@@ -67,7 +67,11 @@ public class SamplePracticeScorer {
 
     private static String fold(String raw) {
         if (raw == null) return "";
-        return raw.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        return raw.trim().toLowerCase(Locale.ROOT)
+                .replace('\u2019', '\'')
+                .replace('\u2018', '\'')
+                .replace('\u02bc', '\'')
+                .replaceAll("\\s+", " ");
     }
 
     public record PracticeScoreResult(

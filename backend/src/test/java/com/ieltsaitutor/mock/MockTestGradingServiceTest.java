@@ -143,4 +143,18 @@ class MockTestGradingServiceTest {
         assertEquals("Band ước lượng tổng thể", result.estimatedBandLabel());
         assertTrue(result.aiDisclaimer().contains("Không phải điểm thi IELTS chính thức"));
     }
+
+    @Test
+    void listeningSampleRejectsANearbyTimeAndAcceptsTheScriptApostrophe() {
+        assertEquals(4, MockTestGradingService.listeningCorrectCount(Map.of(
+                "q1", "Thursday",
+                "q2", "two o’clock",
+                "q3", "level two",
+                "q4", "student card")));
+        assertEquals(0, MockTestGradingService.listeningCorrectCount(Map.of(
+                "q1", "Friday",
+                "q2", "12:00",
+                "q3", "two o'clock",
+                "q4", "passport")));
+    }
 }

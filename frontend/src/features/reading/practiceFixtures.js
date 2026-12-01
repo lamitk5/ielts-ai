@@ -19,6 +19,13 @@ export const practiceFixtures = {
     name: 'Listening',
     description: 'Synthetic practice set · câu hỏi luyện tập với audio chưa được cấu hình.',
     setId: 'listening-foundation-01',
+    passage: {
+      title: 'Library Orientation — Opening Hours & Room Booking',
+      paragraphs: [
+        { id: 'listening-foundation-01-p1', text: 'Librarian: Good morning and welcome to the campus library desk. From Monday to Friday, the main reading hall opens at 8:00, although the front cafe starts serving half an hour earlier at 7:30.' },
+        { id: 'listening-foundation-01-p2', text: 'Student: Thanks! We booked a quiet seminar room for our first-year study group. Librarian: Let me check the timetable — Room 4 is under maintenance today, so Room 6 is reserved for your group on the second floor.' },
+      ],
+    },
     questions: [
       { id: 'listening-q1', prompt: 'What time does the library open?', options: ['7:30', '8:00', '8:30', '9:00'] },
       { id: 'listening-q2', prompt: 'Which room is reserved?', options: ['Room 2', 'Room 4', 'Room 6', 'Room 8'] },

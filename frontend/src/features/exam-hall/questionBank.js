@@ -5,7 +5,7 @@
  */
 
 function fold(value) {
-  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+  return String(value ?? '').trim().toLowerCase().replace(/[’‘ʼ]/g, "'").replace(/\s+/g, ' ')
 }
 
 function words(value) {

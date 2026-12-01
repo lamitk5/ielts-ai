@@ -182,13 +182,7 @@ public class MockTestGradingService {
 
     private LearnerResult gradeSampleListening(MockTestSection section, Map<String, String> answers, Instant submittedAt, long elapsed) {
         if (allBlank(answers)) return null;
-        int score = 0;
-        if (norm(answers.get("q1")).contains("thursday")) score++;
-        String q2 = norm(answers.get("q2"));
-        if (q2.equals("2") || q2.contains("2:00") || q2.contains("two") || q2.contains("14:00")) score++;
-        String q3 = norm(answers.get("q3"));
-        if (q3.equals("2") || q3.contains("level 2") || q3.contains("level two") || q3.contains("two") || q3.contains("second")) score++;
-        if (norm(answers.get("q4")).contains("student card")) score++;
+        int score = listeningCorrectCount(answers);
         double band = objectiveBand(score, 4);
         BigDecimal acc = BigDecimal.valueOf(score / 4.0).setScale(2, RoundingMode.HALF_UP);
         return new LearnerResult(
@@ -279,8 +273,26 @@ public class MockTestGradingService {
         return 4.0;
     }
 
+    static int listeningCorrectCount(Map<String, String> answers) {
+        if (answers == null) return 0;
+        int score = 0;
+        if (norm(answers.get("q1")).equals("thursday")) score++;
+        String q2 = norm(answers.get("q2"));
+        if (q2.equals("2") || q2.equals("two") || q2.equals("2:00") || q2.equals("two o'clock")
+                || q2.equals("2 o'clock") || q2.equals("14:00")) score++;
+        String q3 = norm(answers.get("q3"));
+        if (q3.equals("2") || q3.equals("two") || q3.equals("level 2") || q3.equals("level two")) score++;
+        if (norm(answers.get("q4")).contains("student card")) score++;
+        return score;
+    }
+
     private static String norm(String raw) {
-        return raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        if (raw == null) return "";
+        return raw.trim().toLowerCase(Locale.ROOT)
+                .replace('\u2019', '\'')
+                .replace('\u2018', '\'')
+                .replace('\u02bc', '\'')
+                .replaceAll("\\s+", " ");
     }
 
     private double roundToIeltsBand(double raw) {

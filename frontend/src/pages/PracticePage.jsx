@@ -157,6 +157,7 @@ function PracticeSetSession({ skill, practiceSet }) {
           <ListeningPracticeWorkspace
             questions={questions}
             answers={answers}
+            passage={practiceSet.passage}
             onAnswer={(id, value) => {
               handleSelectQuestion(id)
               setAnswers((current) => {

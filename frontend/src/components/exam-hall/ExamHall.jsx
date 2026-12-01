@@ -42,8 +42,8 @@ const ROOM_METADATA = {
     roomNumber: '01',
     name: 'Phòng Thi Nghe',
     subtitle: 'Listening Audio Examination Lab',
-    duration: '30 phút · 40 câu hỏi',
-    standard: 'Âm thanh chuẩn quốc tế UK/US',
+    duration: 'Băng mẫu · 4 câu',
+    standard: 'Giọng đọc của trình duyệt, không phải file audio thi',
     icon: '🎧',
   },
   READING: {
@@ -168,7 +168,7 @@ export default function ExamHall({
               className="text-xs"
               title="Kiểm tra âm thanh giám khảo"
             >
-              🔊 Nghe giám khảo chào
+              {skill === 'LISTENING' ? '🔊 Nghe băng mẫu' : '🔊 Nghe giám khảo chào'}
             </Button>
           )}
           <span className="hidden sm:inline-block px-2.5 py-1 rounded text-[11px] font-medium bg-[rgba(207,174,103,0.12)] text-[var(--gold-light,#e5c982)] border border-[rgba(229,201,130,0.25)]">

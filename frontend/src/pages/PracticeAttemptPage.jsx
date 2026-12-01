@@ -51,8 +51,17 @@ function PracticeAttemptPage() {
     <p className="eyebrow">{String(skill).toUpperCase()} · LƯỢT LUYỆN TẬP</p>
     <h1 id="practice-attempt-title" className="font-display">{practiceSet.title ?? practiceSet.name}</h1>
     <PracticeAttemptStatus status={submitted ? attempt.status : 'IN_PROGRESS'} />
+    {String(skill).toLowerCase() === 'listening' && practiceSet.passage?.paragraphs?.length ? (
+      <GlassCard className="listening-script" aria-label="Lời thoại">
+        <p className="eyebrow">LỜI THOẠI</p>
+        {practiceSet.passage.title ? <h2 className="font-display" lang="en">{practiceSet.passage.title}</h2> : null}
+        {practiceSet.passage.paragraphs.filter((line) => line?.text).map((line) => (
+          <p key={line.id ?? line.text} lang="en">{line.text}</p>
+        ))}
+      </GlassCard>
+    ) : null}
     <form onSubmit={submit} className="practice-attempt-form">
-      {questions.map((question, index) => <GlassCard key={question.id} className="practice-question"><p className="practice-question-number">CÂU {index + 1}</p><h2>{question.prompt}</h2><div className="practice-options">{question.options.map((option, optionIndex) => { const value = String.fromCharCode(65 + optionIndex); return <label key={value} className="practice-option"><input aria-label={value} type="radio" name={question.id} value={value} checked={answers[question.id] === value} onChange={() => choose(question.id, value)} /><span>{value}. {option}</span></label> })}</div></GlassCard>)}
+      {questions.map((question, index) => <GlassCard key={question.id} className="practice-question"><p className="practice-question-number">CÂU {index + 1}</p><h2>{question.prompt}</h2><div className="practice-options">{(question.options ?? []).map((option, optionIndex) => { const value = String.fromCharCode(65 + optionIndex); return <label key={value} className="practice-option"><input aria-label={value} type="radio" name={question.id} value={value} checked={answers[question.id] === value} onChange={() => choose(question.id, value)} /><span>{value}. {option}</span></label> })}</div></GlassCard>)}
       <button className="button button-primary" type="submit">Nộp bài</button>
       <Link className="button button-secondary" to={`/practice/${skill}`}>Thoát</Link>
     </form>
