@@ -45,4 +45,36 @@ describe('speaking assessment api', () => {
       { id: 'speaking-p2-02', part: 'PART_2', prompt: 'Describe a person.', promptId: 'speaking-p2-02' },
     ])
   })
+
+  test('turns a hung assess call into the 45 second timeout message', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn((_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+    })))
+
+    const pending = assessSpeaking({ part: 'PART_1', prompt: 'p', audio: new Blob(['x']) })
+    const rejected = expect(pending).rejects.toThrow('Quá thời gian chờ chấm (45 giây)')
+    await vi.advanceTimersByTimeAsync(45_000)
+    await rejected
+  })
+
+  test('an external abort cancels scoring without the timeout message', async () => {
+    vi.stubGlobal('fetch', vi.fn((_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+    })))
+    const controller = new AbortController()
+
+    const pending = assessSpeaking({ part: 'PART_1', prompt: 'p', signal: controller.signal })
+    controller.abort()
+
+    await expect(pending).rejects.toThrow('Đã hủy lượt chấm.')
+  })
+
+  test('prompt bank failures and non-lists stay explicit', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }))
+    await expect(getSpeakingPrompts()).rejects.toThrow('Không tải được đề Speaking.')
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'not-a-list' }) }))
+    await expect(getSpeakingPrompts()).resolves.toEqual([])
+  })
 })

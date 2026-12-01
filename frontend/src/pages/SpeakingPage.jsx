@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import GlassCard from '../components/common/GlassCard'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -46,6 +46,9 @@ function SpeakingPage() {
     return FALLBACK_PROMPTS.find((item) => item.part === initialPart)?.id ?? FALLBACK_PROMPTS[0].id
   })
   const [history, setHistory] = useState({ status: 'idle', items: [] })
+  const activePartRef = useRef(activePart)
+  const historyGeneration = useRef(0)
+  activePartRef.current = activePart
 
   useEffect(() => {
     window.scrollTo?.(0, 0)
@@ -53,12 +56,14 @@ function SpeakingPage() {
 
   useEffect(() => {
     const urlPart = searchParams.get('part')
-    if (urlPart) {
-      const normalized = normalizePart(urlPart)
-      setActivePart(normalized)
-      const firstInPart = prompts.find((item) => item.part === normalized)
-      if (firstInPart) setPromptId(firstInPart.id)
-    }
+    if (!urlPart) return
+    const normalized = normalizePart(urlPart)
+    setActivePart(normalized)
+    setPromptId((current) => {
+      const stillVisible = prompts.some((item) => item.part === normalized && item.id === current)
+      if (stillVisible) return current
+      return prompts.find((item) => item.part === normalized)?.id ?? current
+    })
   }, [searchParams, prompts])
 
   useEffect(() => {
@@ -68,8 +73,12 @@ function SpeakingPage() {
       .then((items) => {
         const usable = items.filter((item) => item.id && item.part && item.prompt)
         if (active && usable.length > 0) {
+          const part = activePartRef.current
           setPrompts(usable)
-          setPromptId((current) => (usable.some((item) => item.id === current) ? current : usable[0].id))
+          setPromptId((current) => {
+            if (usable.some((item) => item.id === current && item.part === part)) return current
+            return usable.find((item) => item.part === part)?.id ?? usable[0].id
+          })
         }
       })
       .catch(() => {})
@@ -77,19 +86,27 @@ function SpeakingPage() {
   }, [])
 
   const loadHistory = useCallback(() => {
+    const generation = ++historyGeneration.current
     if (!isAuthenticated) {
       setHistory({ status: 'idle', items: [] })
-      return () => {}
+      return
     }
-    let active = true
     setHistory((current) => ({ status: current.items.length ? 'ready' : 'loading', items: current.items }))
     getSpeakingAttempts()
-      .then((items) => active && setHistory({ status: 'ready', items: Array.isArray(items) ? items : [] }))
-      .catch(() => active && setHistory({ status: 'error', items: [] }))
-    return () => { active = false }
+      .then((items) => {
+        if (generation !== historyGeneration.current) return
+        setHistory({ status: 'ready', items: Array.isArray(items) ? items : [] })
+      })
+      .catch(() => {
+        if (generation !== historyGeneration.current) return
+        setHistory((current) => ({ status: 'error', items: current.items }))
+      })
   }, [isAuthenticated])
 
-  useEffect(() => loadHistory(), [loadHistory])
+  useEffect(() => {
+    loadHistory()
+    return () => { historyGeneration.current += 1 }
+  }, [loadHistory])
 
   const filteredPrompts = prompts.filter((item) => item.part === activePart)
   const visiblePrompts = filteredPrompts.length > 0 ? filteredPrompts : prompts
@@ -181,10 +198,10 @@ function SpeakingPage() {
               <h2 id="speaking-history-title" className="font-display">Lịch sử Speaking</h2>
             </div>
           </div>
-          {history.status === 'loading' ? <p className="practice-history-muted">Đang tải lịch sử…</p> : null}
+          {history.status === 'loading' && history.items.length === 0 ? <p className="practice-history-muted">Đang tải lịch sử…</p> : null}
           {history.status === 'error' ? <p className="practice-history-muted" role="status">Chưa thể tải lịch sử lúc này.</p> : null}
           {history.status === 'ready' && history.items.length === 0 ? <p className="practice-history-muted">Chưa có câu trả lời đã lưu.</p> : null}
-          {history.status === 'ready' && history.items.length > 0 ? (
+          {(history.status === 'ready' || history.status === 'error') && history.items.length > 0 ? (
             <ul className="practice-history-list">
               {history.items.map((item, index) => (
                 <li key={`${item.promptId}-${item.createdAt ?? index}`}>
