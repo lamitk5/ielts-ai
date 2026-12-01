@@ -313,7 +313,7 @@ export default function MockTestPage() {
                     </div>
                     <div>
                       <h4 className="font-medium text-sm text-[var(--text,#f5f7fa)]">Phiếu trả lời bài thi Nghe (Listening Answer Sheet)</h4>
-                      <p className="text-xs text-[var(--text-secondary,#b7c0cf)]">Nghe đoạn băng và điền câu trả lời ngắn vào các ô bên dưới.</p>
+                      <p className="text-xs text-[var(--text-secondary,#b7c0cf)]">Đọc lời thoại trên màn hình và điền câu trả lời ngắn. Đây không phải file ghi âm của kỳ thi.</p>
                     </div>
                   </div>
 

@@ -7,7 +7,7 @@ import {
 import { BANK_EXAMS, BANK_NOTE } from './questionBank'
 
 function fold(value) {
-  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+  return String(value ?? '').trim().toLowerCase().replace(/[’‘ʼ]/g, "'").replace(/\s+/g, ' ')
 }
 
 function words(value) {
@@ -15,12 +15,32 @@ function words(value) {
   return text ? text.split(/\s+/).length : 0
 }
 
+function answerWords(text) {
+  return text ? text.split(' ').filter(Boolean) : []
+}
+
+function bookingThursday(text) {
+  const words = answerWords(text)
+  if (!words.includes('thursday')) return false
+  return words.every((word) => word === 'thursday' || word === 'the' || word === 'twelfth' || word === 'afternoon')
+}
+
+function articlePhrase(text, phrase) {
+  const padded = ` ${text} `
+  const marker = ` ${phrase} `
+  const at = padded.indexOf(marker)
+  if (at < 0) return false
+  const rest = `${padded.slice(0, at)} ${padded.slice(at + marker.length)}`.trim()
+  if (!rest) return true
+  return rest.split(/\s+/).every((word) => word === 'a' || word === 'an' || word === 'the')
+}
+
 function listeningCorrect(id, value) {
   const text = fold(value)
-  if (id === 'q1') return text === 'thursday'
+  if (id === 'q1') return bookingThursday(text)
   if (id === 'q2') return ['2', 'two', "two o'clock", '2:00', "2 o'clock", '14:00'].includes(text)
   if (id === 'q3') return ['2', 'two', 'level 2', 'level two'].includes(text)
-  if (id === 'q4') return text.includes('student card')
+  if (id === 'q4') return articlePhrase(text, 'student card')
   return false
 }
 
@@ -170,7 +190,7 @@ export const SKILL_EXAMS = [
     listeningCorrect,
     {
       heading: SAMPLE_LISTENING.title,
-      note: 'Audio mẫu tổng hợp. Phòng này chỉ có Listening.',
+      note: 'Lời thoại in trên màn hình, không có file ghi âm. Phòng này chỉ có Listening.',
       script: SAMPLE_LISTENING.script,
     },
   ),
@@ -253,12 +273,25 @@ const MUSEUM_TEACHING = {
   q4: { span: 'photo card', point: 'Khách phải mang photo card.', answer: 'photo card' },
 }
 
+const OTHER_MUSEUM_DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'sunday']
+
+function allowedWords(text, allowed, required) {
+  const words = answerWords(text)
+  if (!words.length) return false
+  return words.every((word) => allowed.includes(word)) && words.some((word) => required.includes(word))
+}
+
 function museumCorrect(id, value) {
   const text = fold(value)
-  if (id === 'q1') return text === 'saturday'
-  if (id === 'q2') return text.includes('ten') || text === '10'
-  if (id === 'q3') return text.includes('eight') || text === '8'
-  if (id === 'q4') return text.includes('photo card')
+  if (id === 'q1') {
+    const words = answerWords(text)
+    if (!words.includes('saturday')) return false
+    if (words.some((word) => OTHER_MUSEUM_DAYS.includes(word))) return false
+    return words.every((word) => word === 'saturday' || word === 'morning')
+  }
+  if (id === 'q2') return allowedWords(text, ['ten', '10', "o'clock"], ['ten', '10'])
+  if (id === 'q3') return allowedWords(text, ['eight', '8', 'pounds'], ['eight', '8'])
+  if (id === 'q4') return articlePhrase(text, 'photo card')
   return false
 }
 

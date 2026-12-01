@@ -42,8 +42,8 @@ const ROOM_METADATA = {
     roomNumber: '01',
     name: 'Phòng Thi Nghe',
     subtitle: 'Listening Audio Examination Lab',
-    duration: '30 phút · 40 câu hỏi',
-    standard: 'Âm thanh chuẩn quốc tế UK/US',
+    duration: 'Băng mẫu · 4 câu',
+    standard: 'Giọng đọc của trình duyệt, không phải file audio thi',
     icon: '🎧',
   },
   READING: {
@@ -166,9 +166,9 @@ export default function ExamHall({
               size="sm"
               onClick={skill === 'LISTENING' ? speakSampleScript : speakExaminerGreeting}
               className="text-xs"
-              title="Kiểm tra âm thanh giám khảo"
+              title={skill === 'LISTENING' ? 'Đọc lời thoại mẫu' : 'Kiểm tra âm thanh giám khảo'}
             >
-              🔊 Nghe giám khảo chào
+              {skill === 'LISTENING' ? '🔊 Nghe băng mẫu' : '🔊 Nghe giám khảo chào'}
             </Button>
           )}
           <span className="hidden sm:inline-block px-2.5 py-1 rounded text-[11px] font-medium bg-[rgba(207,174,103,0.12)] text-[var(--gold-light,#e5c982)] border border-[rgba(229,201,130,0.25)]">
@@ -195,7 +195,7 @@ export default function ExamHall({
                   Phòng Thi Nghe · Listening Lab
                 </h2>
                 <p className="text-xs text-[var(--text-secondary,#b7c0cf)] mt-1">
-                  Đoạn băng mô phỏng đoạn hội thoại mẫu. Nghe cẩn thận và điền câu trả lời vào phiếu bài làm.
+                  Đây là lời thoại in trên màn hình. Trình duyệt có thể đọc to; không có file ghi âm của kỳ thi.
                 </p>
               </div>
 
@@ -207,7 +207,7 @@ export default function ExamHall({
                   disabled={!speechReady}
                   className="shadow-md"
                 >
-                  ▶ Phát audio mẫu
+                  ▶ Đọc lời thoại
                 </Button>
                 <Button
                   variant="secondary"
@@ -224,7 +224,7 @@ export default function ExamHall({
               <div className="mt-4 pt-4 border-t border-[var(--border,rgba(229,201,130,0.16))]">
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-light,#e5c982)]">
-                    Băng ghi âm mẫu (Transcript)
+                    Lời thoại (không phải file ghi âm)
                   </h4>
                   <span className="text-[11px] text-[var(--text-muted,#929cad)]">
                     Chủ đề: {SAMPLE_LISTENING.title}

@@ -62,6 +62,28 @@ describe('Single-skill exam rooms', () => {
     expect(screen.getByLabelText(/Which day is the room booked/)).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('accepts the clock time copied from the script apostrophe', () => {
+    renderExam('/practice/exam/listening')
+
+    fireEvent.change(screen.getByLabelText(/Which day is the room booked/), { target: { value: 'Thursday' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Nộp cho Én' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    fireEvent.change(screen.getByLabelText(/What time does the booking start/), { target: { value: 'two o’clock' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Nộp cho Én' }))
+
+    expect(screen.getByText(/Đúng/)).toBeInTheDocument()
+  })
+
+  it('accepts Thursday the twelfth on the booking day', () => {
+    renderExam('/practice/exam/listening')
+
+    fireEvent.change(screen.getByLabelText(/Which day is the room booked/), { target: { value: 'Thursday the twelfth' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Nộp cho Én' }))
+
+    expect(screen.getByText(/Đúng/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Which day is the room booked/)).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('gives Part 2 one minute to prepare before recording', () => {
     renderExam('/practice/exam/speaking/part2-quiet-place')
 

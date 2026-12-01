@@ -49,6 +49,9 @@ describe('deterministic practice routes', () => {
     )
 
     expect(screen.getByText(/phát audio chưa được cấu hình/i)).toBeInTheDocument()
+    expect(screen.getByText(/opens at 8:00/)).toBeInTheDocument()
+    expect(screen.getByText(/Room 6 is reserved/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /phát audio|nghe lại/i })).not.toBeInTheDocument()
   })
 
   test('normalizes the backend practice-set shape before rendering', async () => {
