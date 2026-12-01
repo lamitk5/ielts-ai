@@ -53,12 +53,14 @@ function SpeakingPage() {
 
   useEffect(() => {
     const urlPart = searchParams.get('part')
-    if (urlPart) {
-      const normalized = normalizePart(urlPart)
-      setActivePart(normalized)
-      const firstInPart = prompts.find((item) => item.part === normalized)
-      if (firstInPart) setPromptId(firstInPart.id)
-    }
+    if (!urlPart) return
+    const normalized = normalizePart(urlPart)
+    setActivePart(normalized)
+    setPromptId((current) => {
+      const stillVisible = prompts.some((item) => item.part === normalized && item.id === current)
+      if (stillVisible) return current
+      return prompts.find((item) => item.part === normalized)?.id ?? current
+    })
   }, [searchParams, prompts])
 
   useEffect(() => {
