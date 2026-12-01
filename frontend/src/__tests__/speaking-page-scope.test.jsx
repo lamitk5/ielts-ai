@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import SpeakingPage from '../pages/SpeakingPage'
@@ -100,5 +100,96 @@ describe('speaking practice page scope', () => {
     })
     renderPage('/practice/speaking?part=1')
     expect(await screen.findByText('Chưa thể tải lịch sử lúc này.')).toBeInTheDocument()
+  })
+
+  test('a late prompt list keeps the part in the URL instead of the first bank item', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (String(url).includes('/prompts')) {
+        return jsonResponse([
+          { id: 'new-p1', part: 'PART_1', prompt: 'Do you like tea?' },
+          { id: 'new-p3', part: 'PART_3', prompt: 'Should cities fund libraries?' },
+        ])
+      }
+      return jsonResponse([])
+    }))
+    renderPage('/practice/speaking?part=3')
+
+    expect(await screen.findByRole('heading', { name: 'Should cities fund libraries?' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Do you like tea?' })).not.toBeInTheDocument()
+  })
+
+  test('a slower history response cannot erase the attempt that was just saved', async () => {
+    signIn()
+    let releaseFirstHistory
+    let historyCalls = 0
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] }) },
+    })
+    class MediaRecorder {
+      constructor() {
+        this.state = 'inactive'
+        this.mimeType = 'audio/webm'
+      }
+
+      start() { this.state = 'recording' }
+
+      stop() {
+        this.state = 'inactive'
+        this.ondataavailable?.({ data: { size: 4 } })
+        this.onstop?.()
+      }
+    }
+    vi.stubGlobal('MediaRecorder', MediaRecorder)
+    if (typeof URL.createObjectURL !== 'function') URL.createObjectURL = () => 'blob:speaking'
+    if (typeof URL.revokeObjectURL !== 'function') URL.revokeObjectURL = () => {}
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:speaking')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      const target = String(url)
+      if (target.includes('/prompts')) {
+        return jsonResponse([{ id: 'speaking-p1-01', part: 'PART_1', prompt: 'Do you enjoy reading?' }])
+      }
+      if (target.includes('/assess')) {
+        return jsonResponse({
+          status: 'HEARD',
+          attemptId: 'attempt-new',
+          contentBand: 6,
+          transcript: 'I enjoy reading.',
+          disclaimer: 'Band ước lượng',
+          contentNotes: [],
+        })
+      }
+      if (target.includes('/attempts')) {
+        historyCalls += 1
+        if (historyCalls === 1) {
+          return new Promise((resolve) => {
+            releaseFirstHistory = () => resolve(jsonResponse([]))
+          })
+        }
+        return jsonResponse([{
+          id: 'attempt-new',
+          promptId: 'speaking-p1-01',
+          overallBandEstimate: 6,
+          status: 'RECORDED',
+          createdAt: '2026-12-01T03:00:00Z',
+        }])
+      }
+      return jsonResponse({}, false)
+    }))
+
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ghi âm' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Dừng ghi âm' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Nộp lượt nói' }))
+
+    expect(await screen.findByText('Band ước lượng 6')).toBeInTheDocument()
+    releaseFirstHistory()
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByText('Band ước lượng 6')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa có câu trả lời đã lưu.')).not.toBeInTheDocument()
   })
 })

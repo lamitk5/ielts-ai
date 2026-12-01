@@ -126,7 +126,50 @@ describe('speaking studio scope', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Không mở được micro')
     expect(screen.getByRole('button', { name: 'Ghi âm' })).toBeInTheDocument()
+    expect(screen.getByRole('timer', { name: 'Đang nói' })).toHaveTextContent('00:45')
     expect(screen.queryByRole('button', { name: 'Nộp lượt nói' })).not.toBeInTheDocument()
+  })
+
+  test('the speaking clock stays full until the microphone is actually recording', async () => {
+    vi.useFakeTimers()
+    let allowMic
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn(() => new Promise((resolve) => {
+          allowMic = () => resolve({ getTracks: () => [{ stop: vi.fn() }] })
+        })),
+      },
+    })
+    class MediaRecorder {
+      constructor() {
+        this.state = 'inactive'
+        this.mimeType = 'audio/webm'
+      }
+
+      start() { this.state = 'recording' }
+
+      stop() { this.state = 'inactive' }
+    }
+    vi.stubGlobal('MediaRecorder', MediaRecorder)
+    render(<SpeakingStudio question={PART_1} isLast />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi âm' }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8_000)
+    })
+    expect(screen.getByRole('timer', { name: 'Đang nói' })).toHaveTextContent('00:45')
+    expect(screen.queryByRole('button', { name: 'Dừng ghi âm' })).not.toBeInTheDocument()
+
+    await act(async () => {
+      allowMic()
+      await Promise.resolve()
+    })
+    expect(screen.getByRole('button', { name: 'Dừng ghi âm' })).toBeInTheDocument()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000)
+    })
+    expect(screen.getByRole('timer', { name: 'Đang nói' })).toHaveTextContent('00:44')
   })
 
   test('submitting before a recording exists asks the learner to record first', async () => {
@@ -272,17 +315,23 @@ describe('speaking studio scope', () => {
 
   test('cancel stops a pending assessment and returns to the recording', async () => {
     installMedia()
-    assessSpeaking.mockImplementation(() => new Promise(() => {}))
+    assessSpeaking.mockImplementation(({ signal }) => new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(new Error('Đã hủy lượt chấm.')))
+    }))
     render(<SpeakingStudio question={PART_1} isLast />)
     await recordAndStop()
     fireEvent.click(screen.getByRole('button', { name: 'Nộp lượt nói' }))
 
     expect(await screen.findByRole('button', { name: 'Hủy chấm' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Hủy chấm' }))
+    await act(async () => {
+      await Promise.resolve()
+    })
 
     expect(screen.getByRole('button', { name: 'Ghi âm lại' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hủy chấm' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Đang chấm...' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   test('a failed assessment stays on the finished recording', async () => {

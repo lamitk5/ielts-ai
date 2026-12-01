@@ -134,10 +134,6 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
     setError('')
     setResult(null)
     setAudio(null)
-    setMode('SPEAKING')
-    setLeft(limits.speak)
-    setStage('speak')
-    setRunning(true)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
@@ -154,9 +150,14 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
       media.start()
       recorder.current = media
       setRecording(true)
+      setMode('SPEAKING')
+      setLeft(limits.speak)
+      setStage('speak')
+      setRunning(true)
     } catch {
-      setRunning(false)
-      setError('Không mở được micro. Hãy cấp quyền microphone trong trình duyệt rồi bấm Ghi âm lại.')
+      stopTracks()
+      setRecording(false)
+      setError('Không mở được micro. Hãy cấp quyền microphone trong trình duyệt rồi thử ghi âm lại.')
     }
   }
 
@@ -204,7 +205,7 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
       setResult(assessed)
       onAssessed?.(assessed)
     } catch (cause) {
-      setError(cause.message)
+      if (!controller.signal.aborted) setError(cause.message)
       setStage('done')
     } finally {
       setPending(false)
