@@ -1,60 +1,61 @@
 /* ==========================================================================
-   LUMEN — Dimensional Luxury Learning Studio
-   Multi-plane depth, sculpted dark-studio showcases on warm sunlit paper
-   (and layered sapphire-midnight in Dark mode), jewel-toned skill identities.
+   LUMEN — Bright energetic learning studio
+   Clean surfaces, teal brand, coral highlights, and skill-tinted cards.
    Scoped to :root:not([data-exam-mode='true']) so virtual exam rooms stay isolated.
    ========================================================================== */
 
 :root:not([data-exam-mode='true']) {
-  --studio-bg: #060c18;
-  --studio-band: #0a1223;
-  --studio-surface: linear-gradient(160deg, rgba(19, 32, 56, 0.92), rgba(11, 20, 38, 0.94));
-  --studio-surface-solid: #101c33;
-  --studio-surface-raised: #162645;
-  --studio-border: rgba(229, 201, 130, 0.16);
-  --studio-border-strong: rgba(229, 201, 130, 0.34);
-  --studio-inner-glow: inset 0 1px 0 rgba(255, 248, 230, 0.09);
-  --studio-shadow: 0 24px 56px rgba(2, 6, 16, 0.48), 0 6px 18px rgba(2, 6, 16, 0.28);
-  --studio-shadow-sm: 0 12px 28px rgba(2, 6, 16, 0.32), 0 2px 8px rgba(2, 6, 16, 0.18);
-  --studio-header: rgba(8, 14, 28, 0.8);
-  --studio-header-scrolled: rgba(8, 14, 28, 0.94);
-  --studio-popover: rgba(13, 22, 41, 0.98);
-  --studio-tint: rgba(229, 201, 130, 0.1);
-  --studio-tint-strong: rgba(229, 201, 130, 0.18);
+  --studio-bg: #0d1518;
+  --studio-band: #1a272c;
+  --studio-surface: linear-gradient(160deg, rgba(31, 46, 51, 0.94), rgba(20, 30, 34, 0.96));
+  --studio-surface-solid: #141e22;
+  --studio-surface-raised: #1f2e33;
+  --studio-border: rgba(63, 208, 187, 0.18);
+  --studio-border-strong: rgba(63, 208, 187, 0.36);
+  --studio-inner-glow: inset 0 1px 0 rgba(231, 241, 240, 0.08);
+  --studio-shadow: 0 24px 56px rgba(7, 16, 18, 0.42), 0 6px 18px rgba(7, 16, 18, 0.24);
+  --studio-shadow-sm: 0 12px 28px rgba(7, 16, 18, 0.28), 0 2px 8px rgba(7, 16, 18, 0.16);
+  --studio-header: rgba(13, 21, 24, 0.84);
+  --studio-header-scrolled: rgba(13, 21, 24, 0.96);
+  --studio-popover: rgba(20, 30, 34, 0.98);
+  --studio-tint: rgba(63, 208, 187, 0.10);
+  --studio-tint-strong: rgba(63, 208, 187, 0.18);
   --studio-hero-bg:
-    radial-gradient(58% 62% at 12% 16%, rgba(229, 201, 130, 0.15), transparent 68%),
-    radial-gradient(54% 64% at 86% 24%, rgba(69, 128, 212, 0.22), transparent 68%),
-    linear-gradient(180deg, rgba(6, 12, 24, 0.72) 0%, rgba(6, 12, 24, 0.88) 72%, #060c18 100%);
-  --skill-reading: #60a5fa;
-  --skill-listening: #34d399;
-  --skill-writing: #e5c982;
-  --skill-speaking: #f472b6;
+    radial-gradient(58% 62% at 12% 16%, rgba(63, 208, 187, 0.16), transparent 68%),
+    radial-gradient(54% 64% at 86% 24%, rgba(255, 154, 122, 0.16), transparent 68%),
+    linear-gradient(180deg, rgba(13, 21, 24, 0.72) 0%, rgba(13, 21, 24, 0.88) 72%, #0d1518 100%);
+  --skill-reading: #7fb1ff;
+  --skill-listening: #4fd1a1;
+  --skill-writing: #f5b95a;
+  --skill-speaking: #f58fb4;
+  --radius-control: 12px;
+  --radius-card: 20px;
 }
 
 :root[data-theme='light']:not([data-exam-mode='true']) {
-  --studio-bg: #f6f0e4;
-  --studio-band: #eee4d2;
-  --studio-surface: linear-gradient(165deg, #fffdf9 0%, #faf3e6 100%);
-  --studio-surface-solid: #fffcf6;
+  --studio-bg: #f6faf9;
+  --studio-band: #eaf3f1;
+  --studio-surface: linear-gradient(165deg, #ffffff 0%, #f6faf9 100%);
+  --studio-surface-solid: #ffffff;
   --studio-surface-raised: #ffffff;
-  --studio-border: rgba(16, 35, 63, 0.1);
-  --studio-border-strong: rgba(138, 100, 38, 0.34);
-  --studio-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --studio-shadow: 0 24px 52px rgba(24, 34, 54, 0.11), 0 6px 16px rgba(24, 34, 54, 0.05);
-  --studio-shadow-sm: 0 10px 26px rgba(24, 34, 54, 0.07), 0 2px 6px rgba(24, 34, 54, 0.04);
-  --studio-header: rgba(248, 243, 234, 0.84);
-  --studio-header-scrolled: rgba(252, 248, 241, 0.96);
-  --studio-popover: rgba(255, 253, 248, 0.98);
-  --studio-tint: rgba(168, 121, 50, 0.09);
-  --studio-tint-strong: rgba(168, 121, 50, 0.16);
+  --studio-border: rgba(16, 42, 46, 0.12);
+  --studio-border-strong: rgba(11, 107, 96, 0.34);
+  --studio-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --studio-shadow: 0 24px 52px rgba(16, 42, 46, 0.10), 0 6px 16px rgba(16, 42, 46, 0.05);
+  --studio-shadow-sm: 0 10px 26px rgba(16, 42, 46, 0.07), 0 2px 6px rgba(16, 42, 46, 0.04);
+  --studio-header: rgba(246, 250, 249, 0.86);
+  --studio-header-scrolled: rgba(255, 255, 255, 0.96);
+  --studio-popover: rgba(255, 255, 255, 0.98);
+  --studio-tint: rgba(11, 107, 96, 0.08);
+  --studio-tint-strong: rgba(11, 107, 96, 0.14);
   --studio-hero-bg:
-    radial-gradient(60% 65% at 10% 14%, rgba(255, 250, 238, 0.95), rgba(246, 240, 228, 0.72) 56%, transparent 100%),
-    radial-gradient(50% 58% at 88% 20%, rgba(207, 174, 103, 0.24), transparent 72%),
-    linear-gradient(180deg, rgba(246, 240, 228, 0.76) 0%, rgba(246, 240, 228, 0.88) 72%, #f6f0e4 100%);
-  --skill-reading: #255b91;
-  --skill-listening: #1f745a;
-  --skill-writing: #9a6c22;
-  --skill-speaking: #9b3554;
+    radial-gradient(60% 65% at 10% 14%, rgba(255, 255, 255, 0.95), rgba(246, 250, 249, 0.72) 56%, transparent 100%),
+    radial-gradient(50% 58% at 88% 20%, rgba(11, 107, 96, 0.16), transparent 72%),
+    linear-gradient(180deg, rgba(246, 250, 249, 0.76) 0%, rgba(246, 250, 249, 0.88) 72%, #f6faf9 100%);
+  --skill-reading: #1d4ed8;
+  --skill-listening: #047857;
+  --skill-writing: #9a4d05;
+  --skill-speaking: #be185d;
 }
 
 :root:not([data-exam-mode='true']) body {
@@ -1537,7 +1538,7 @@
 }
 
 :root:not([data-exam-mode='true']) .skill-card.skill-card-editorial .skill-card-number {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--card-jewel);
@@ -2106,7 +2107,7 @@
 }
 
 :root:not([data-exam-mode='true']) .learning-page .learning-stat-grid > span strong {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--font-display);
   font-size: 1.75rem;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -3103,4 +3104,21 @@
     transition: none !important;
     transform: none !important;
   }
+}
+
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .skill-card.skill-card-editorial,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .teacher-deck-card,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .tutor-prompt-option,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .hero-studio-enter,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .hero-studio-enter svg,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .teacher-command-cta,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .deck-btn,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .studio-paper-sheet,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .hero-studio-canvas,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .studio-live-dot,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .studio-highlighter-tip,
+:root[data-reduced-motion='true']:not([data-exam-mode='true']) .studio-micro-meter-track span {
+  animation: none !important;
+  transition: none !important;
+  transform: none !important;
 }

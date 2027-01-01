@@ -8,12 +8,12 @@ React + Vite + Tailwind CSS + Framer Motion + React Router + Recharts.
 
 - Backend: Java Spring Boot.
 - Database: PostgreSQL + pgvector.
-- Design: Academic Luxury.
+- Design: Bright energetic studio (clean light surfaces, teal brand, coral highlights, skill colors, rounded cards).
 
 ## Core rules
 
 - Use approved colors only unless the spec explicitly changes.
-- Use Playfair Display for headings and Inter for body/UI.
+- Use Be Vietnam Pro for headings, body, and UI.
 - Reuse shared components; do not duplicate Button, GlassCard, or animation patterns.
 - Add dependencies only when the current task clearly needs them.
 - Implement one task at a time; do not implement future phases early.
@@ -47,7 +47,7 @@ Follow this workflow strictly **before writing or running any code**.
 ## 4. UI/UX Guardrails (When Touching Frontend)
 - Match the project's existing design system, tokens, spacing, and components first.
 - Avoid generic "AI-look" defaults (random purple/pink gradients, inconsistent radii, emojis as UI icons—use SVG icon sets like Lucide/Heroicons).
-- Ensure minimum contrast (4.5:1 for light mode text), visible keyboard focus states, responsive layout, loading/empty/error states, and `prefers-reduced-motion` support.
+- Ensure minimum contrast (4.5:1 for text), visible keyboard focus states, responsive layout, loading/empty/error states, and reduced-motion support for both `prefers-reduced-motion` and `data-reduced-motion`.
 
 ## 5. Implement & Verify With Evidence
 - Prefer **TDD (RED → GREEN → REFACTOR)** for non-trivial logic, parsers, money/calculations, security rules, branches, or bug fixes: write/update a focused test first, verify it fails, write minimal code to pass, then refactor.

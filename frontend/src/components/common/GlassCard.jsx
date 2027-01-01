@@ -3,7 +3,7 @@ function GlassCard({ className = '', interactive = false, children, ...props }) 
 
   return (
     <div
-      className={`glass-card ${interactiveClass} ${className}`.trim()}
+      className={`glass-card glass-card-rounded ${interactiveClass} ${className}`.trim()}
       {...props}
     >
       {children}

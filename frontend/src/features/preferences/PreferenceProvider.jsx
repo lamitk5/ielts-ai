@@ -13,30 +13,34 @@ const PreferenceContext = createContext(null)
 
 const themes = {
   dark: {
-    '--background': '#060b16', '--surface': '#0c1424', '--surface-alt': '#101b30',
-    '--text': '#f5f7fa', '--text-secondary': '#b7c0cf', '--muted': '#929cad',
-    '--border': 'rgba(229, 201, 130, 0.16)', '--shadow': '0 16px 40px rgba(0, 0, 0, 0.24)',
-    '--surface-glass': 'rgba(12, 20, 36, 0.78)', '--surface-raised': '#17253d',
-    '--border-soft': 'rgba(229, 201, 130, 0.16)', '--shadow-soft': '0 12px 30px rgba(0, 0, 0, 0.16)',
-    '--navy': '#071426', '--navy-light': '#102746', '--gold': '#cfae67', '--gold-light': '#e5c982',
+    '--background': '#0d1518', '--surface': '#141e22', '--surface-alt': '#1a272c',
+    '--text': '#e7f1f0', '--text-secondary': '#c5d6d4', '--muted': '#93a7a5',
+    '--border': 'rgba(63, 208, 187, 0.18)', '--shadow': '0 16px 40px rgba(7, 16, 18, 0.36)',
+    '--surface-glass': 'rgba(20, 30, 34, 0.82)', '--surface-raised': '#1f2e33',
+    '--border-soft': 'rgba(147, 167, 165, 0.22)', '--shadow-soft': '0 12px 30px rgba(7, 16, 18, 0.24)',
+    '--navy': '#0d1518', '--navy-light': '#1a272c', '--gold': '#f5b95a', '--gold-light': '#f6c56b',
+    '--brand': '#3fd0bb', '--brand-hover': '#6ee0d0', '--coral': '#ff9a7a',
+    '--skill-reading': '#7fb1ff', '--skill-listening': '#4fd1a1', '--skill-writing': '#f5b95a', '--skill-speaking': '#f58fb4',
   },
   light: {
-    '--background': '#f3ecdf', '--surface': '#faf5ec', '--surface-alt': '#eee4d3',
-    '--text': '#10233f', '--text-secondary': '#364863', '--muted': '#52627a',
-    '--border': 'rgba(122, 95, 57, 0.2)', '--shadow': '0 16px 40px rgba(74, 56, 31, 0.12)',
-    '--surface-glass': 'rgba(250, 245, 236, 0.82)', '--surface-raised': '#fffaf1',
-    '--border-soft': 'rgba(122, 95, 57, 0.2)', '--shadow-soft': '0 12px 30px rgba(74, 56, 31, 0.12)',
-    '--navy': '#10233f', '--navy-light': '#233d5c', '--gold': '#a87932', '--gold-light': '#9b6b2c',
+    '--background': '#f6faf9', '--surface': '#ffffff', '--surface-alt': '#eaf3f1',
+    '--text': '#102a2e', '--text-secondary': '#34504f', '--muted': '#4f6867',
+    '--border': 'rgba(16, 42, 46, 0.14)', '--shadow': '0 16px 40px rgba(16, 42, 46, 0.10)',
+    '--surface-glass': 'rgba(255, 255, 255, 0.86)', '--surface-raised': '#ffffff',
+    '--border-soft': 'rgba(16, 42, 46, 0.12)', '--shadow-soft': '0 12px 30px rgba(16, 42, 46, 0.08)',
+    '--navy': '#102a2e', '--navy-light': '#34504f', '--gold': '#9a4d05', '--gold-light': '#8a4504',
+    '--brand': '#0b6b60', '--brand-hover': '#08574e', '--coral': '#b83d28',
+    '--skill-reading': '#1d4ed8', '--skill-listening': '#047857', '--skill-writing': '#9a4d05', '--skill-speaking': '#be185d',
   },
 }
 
 const accents = {
-  gold: ['#e5c982', 'rgba(207, 174, 103, 0.16)', '#7a591f', '#a97832', '#071426'],
-  sapphire: ['#9cc4ee', 'rgba(80, 136, 198, 0.16)', '#255b91', '#4679ad', '#ffffff'],
-  emerald: ['#8ed9bc', 'rgba(57, 143, 118, 0.16)', '#216c56', '#35765f', '#ffffff'],
-  burgundy: ['#e6a3b4', 'rgba(164, 81, 105, 0.16)', '#8b334d', '#a6516d', '#ffffff'],
-  violet: ['#c9b2ee', 'rgba(132, 104, 184, 0.16)', '#5f438f', '#7759a9', '#ffffff'],
-  slate: ['#adc2d8', 'rgba(97, 124, 152, 0.16)', '#405972', '#5c7894', '#ffffff'],
+  gold: ['#f5b95a', 'rgba(245, 185, 90, 0.16)', '#9a4d05', '#9a4d05', '#ffffff', '#f6c56b', '#8a4504'],
+  sapphire: ['#7fb1ff', 'rgba(127, 177, 255, 0.16)', '#1d4ed8', '#1d4ed8', '#ffffff', '#93c5fd', '#1e40af'],
+  emerald: ['#4fd1a1', 'rgba(79, 209, 161, 0.16)', '#047857', '#047857', '#ffffff', '#6ee7b7', '#065f46'],
+  burgundy: ['#f58fb4', 'rgba(245, 143, 180, 0.16)', '#be185d', '#be185d', '#ffffff', '#f9a8d4', '#9d174d'],
+  violet: ['#c4b5fd', 'rgba(196, 181, 253, 0.16)', '#6d28d9', '#6d28d9', '#ffffff', '#d8b4fe', '#5b21b6'],
+  slate: ['#a8c0be', 'rgba(168, 192, 190, 0.16)', '#3d5566', '#3d5566', '#ffffff', '#c5d6d4', '#34504f'],
 }
 
 const fontScales = { small: '0.9375', default: '1', large: '1.125' }
@@ -49,15 +53,28 @@ export function applyPreferenceTokens(value) {
   const theme = preferences.themeMode === 'system' ? (systemDark ? 'dark' : 'light') : preferences.themeMode
   const reduced = systemReduced || preferences.reduceMotion === 'reduce'
   const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false
-  const [darkStrong, soft, lightStrong, lightAction, lightActionText] = accents[preferences.accentPreset]
+  const [darkStrong, soft, lightStrong, lightAction, lightActionText, darkHover, lightHover] = accents[preferences.accentPreset]
   const strong = theme === 'light' ? lightStrong : darkStrong
+  const hover = theme === 'light' ? lightHover : darkHover
   const cursorColor = resolveCursorColor(preferences.cursorColor, strong)
   const status = theme === 'light'
-    ? { '--success': '#216c56', '--warning': '#7a591f', '--danger': '#8b334d', '--info': '#255b91' }
-    : { '--success': '#8ed9bc', '--warning': '#e5c982', '--danger': '#e6a3b4', '--info': '#9cc4ee' }
+    ? { '--success': '#047857', '--warning': '#9a4d05', '--danger': '#be185d', '--info': '#1d4ed8' }
+    : { '--success': '#4fd1a1', '--warning': '#f5b95a', '--danger': '#f58fb4', '--info': '#7fb1ff' }
+  const exam = theme === 'light'
+    ? {
+        '--exam-bg': '#f6faf9', '--exam-paper': '#ffffff', '--exam-ink': '#102a2e', '--exam-muted': '#4f6867',
+        '--exam-line': 'rgba(16, 42, 46, 0.14)', '--exam-accent': '#0b6b60', '--exam-accent-soft': 'rgba(11, 107, 96, 0.12)',
+        '--exam-focus': '#0b6b60', '--exam-success': '#047857', '--exam-danger': '#be185d', '--exam-warn': '#9a4d05',
+      }
+    : {
+        '--exam-bg': '#0d1518', '--exam-paper': '#141e22', '--exam-ink': '#e7f1f0', '--exam-muted': '#93a7a5',
+        '--exam-line': 'rgba(63, 208, 187, 0.18)', '--exam-accent': '#3fd0bb', '--exam-accent-soft': 'rgba(63, 208, 187, 0.12)',
+        '--exam-focus': '#3fd0bb', '--exam-success': '#4fd1a1', '--exam-danger': '#f58fb4', '--exam-warn': '#f5b95a',
+      }
   const tokens = {
     ...themes[theme],
     ...status,
+    ...exam,
     '--bg-page': themes[theme]['--background'],
     '--bg-section': themes[theme]['--surface-alt'],
     '--surface-1': themes[theme]['--surface'],
@@ -69,28 +86,38 @@ export function applyPreferenceTokens(value) {
     '--text-primary': themes[theme]['--text'],
     '--text-secondary': themes[theme]['--text-secondary'],
     '--text-muted': themes[theme]['--muted'],
-    '--text-inverse': theme === 'light' ? '#ffffff' : '#071426',
+    '--text-inverse': theme === 'light' ? '#ffffff' : '#0d1518',
     '--border-subtle': themes[theme]['--border'],
     '--border-soft': themes[theme]['--border-soft'],
-    '--overlay': 'rgba(0, 0, 0, 0.65)',
+    '--overlay': 'rgba(13, 21, 24, 0.65)',
     '--glass-bg': themes[theme]['--surface-glass'],
-    '--shadow-sm': theme === 'light' ? '0 2px 8px rgba(7, 20, 38, 0.08)' : '0 2px 8px rgba(0, 0, 0, 0.18)',
+    '--shadow-sm': theme === 'light' ? '0 2px 8px rgba(16, 42, 46, 0.08)' : '0 2px 8px rgba(7, 16, 18, 0.22)',
     '--shadow-md': themes[theme]['--shadow'],
-    '--shadow-lg': theme === 'light' ? '0 24px 64px rgba(7, 20, 38, 0.14)' : '0 24px 64px rgba(0, 0, 0, 0.32)',
+    '--shadow-lg': theme === 'light' ? '0 24px 64px rgba(16, 42, 46, 0.14)' : '0 24px 64px rgba(7, 16, 18, 0.40)',
     '--shadow-soft': themes[theme]['--shadow-soft'],
     '--navy': themes[theme]['--navy'], '--navy-light': themes[theme]['--navy-light'],
     '--gold': themes[theme]['--gold'], '--gold-light': themes[theme]['--gold-light'],
+    '--brand': themes[theme]['--brand'], '--brand-hover': themes[theme]['--brand-hover'], '--coral': themes[theme]['--coral'],
+    '--skill-reading': themes[theme]['--skill-reading'], '--skill-listening': themes[theme]['--skill-listening'],
+    '--skill-writing': themes[theme]['--skill-writing'], '--skill-speaking': themes[theme]['--skill-speaking'],
     '--accent': strong, '--accent-strong': strong, '--accent-soft': soft,
-    '--accent-hover': lightStrong,
+    '--accent-hover': hover,
     '--focus': strong, '--focus-ring': strong, '--link': strong, '--selected': strong, '--selected-soft': soft,
     '--border-strong': strong, '--selected-border': strong,
     '--primary-action': theme === 'light' ? lightAction : strong,
-    '--primary-action-text': theme === 'light' ? lightActionText : '#071426',
-    '--selected-text': theme === 'light' ? '#ffffff' : '#071426',
+    '--primary-action-text': theme === 'light' ? lightActionText : '#0d1518',
+    '--selected-text': theme === 'light' ? '#ffffff' : '#0d1518',
     '--chart-accent': strong,
-    '--radius': '1rem', '--space': densities[preferences.density],
+    '--radius': '20px', '--radius-control': '12px', '--radius-card': '20px', '--radius-pill': '999px',
+    '--space': densities[preferences.density],
     '--type-scale': fontScales[preferences.fontScale],
-    '--motion-duration': reduced ? '0ms' : '300ms',
+    '--ease-bounce': 'cubic-bezier(0.34, 1.4, 0.64, 1)',
+    '--motion-fast': reduced ? '0ms' : '160ms',
+    '--motion-base': reduced ? '0ms' : '240ms',
+    '--motion-slow': reduced ? '0ms' : '420ms',
+    '--motion-duration': reduced ? '0ms' : '240ms',
+    '--font-display': "'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif",
+    '--font-body': "'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif",
   }
   for (const [name, value] of Object.entries(tokens)) document.documentElement.style.setProperty(name, value)
   document.documentElement.style.colorScheme = theme
