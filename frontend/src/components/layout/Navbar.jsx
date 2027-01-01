@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   ChevronDown,
   ClipboardCheck,
   Compass,
@@ -7,16 +6,12 @@ import {
   GraduationCap,
   Layers,
   Library,
-  LogIn,
-  Menu,
-  Moon,
   Shield,
   Sparkles,
-  Sun,
   TrendingUp,
   UserCircle,
-  X,
 } from 'lucide-react'
+import Icon from '../common/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../features/auth/AuthProvider'
@@ -54,7 +49,7 @@ const studyMenuGroups = [
         label: 'Bài học nền tảng',
         description: 'Chiến lược làm bài và kiến thức cốt lõi',
         to: '/lessons',
-        icon: BookOpen,
+        icon: 'book-open',
       },
     ],
   },
@@ -206,7 +201,7 @@ function Navbar() {
           aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
           onClick={() => setIsMenuOpen((open) => !open)}
         >
-          {isMenuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          <Icon name="menu-v2" active={isMenuOpen} />
         </button>
 
         <div
@@ -243,7 +238,7 @@ function Navbar() {
                       <p className="nav-mega-heading">{group.title}</p>
                       <div className="nav-mega-list">
                         {group.items.map((item) => {
-                          const Icon = item.icon
+                          const ItemIcon = item.icon
                           return (
                             <Link
                               key={item.to}
@@ -253,7 +248,7 @@ function Navbar() {
                               onClick={closeAllMenus}
                             >
                               <span className="nav-mega-icon" aria-hidden="true">
-                                <Icon size={16} strokeWidth={1.75} />
+                                {ItemIcon === 'book-open' ? <Icon name="book-open" size={16} /> : <ItemIcon size={16} strokeWidth={1.75} />}
                               </span>
                               <span className="nav-mega-copy">
                                 <strong>{item.label}</strong>
@@ -292,7 +287,7 @@ function Navbar() {
                 <p className="nav-mega-heading">{group.title}</p>
                 <div className="nav-mobile-group-links">
                   {group.items.map((item) => {
-                    const Icon = item.icon
+                    const ItemIcon = item.icon
                     return (
                       <Link
                         key={item.to}
@@ -300,7 +295,7 @@ function Navbar() {
                         to={item.to}
                         onClick={closeAllMenus}
                       >
-                        <Icon size={15} aria-hidden="true" />
+                        {ItemIcon === 'book-open' ? <Icon name="book-open" size={15} /> : <ItemIcon size={15} aria-hidden="true" />}
                         <span>{item.label}</span>
                       </Link>
                     )
@@ -318,7 +313,7 @@ function Navbar() {
               title={activeTheme === 'dark' ? 'Giao diện Sáng' : 'Giao diện Tối'}
               onClick={handleToggleTheme}
             >
-              {activeTheme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+              {activeTheme === 'dark' ? <Icon name="sun" size={16} /> : <Icon name="moon" size={16} />}
             </button>
 
             <div className="nav-settings">
@@ -377,7 +372,7 @@ function Navbar() {
               </span>
             ) : (
               <NavLink className="signin-link" to="/login" onClick={closeAllMenus}>
-                <LogIn size={14} aria-hidden="true" className="nav-link-icon" />
+                <Icon name="log-in" size={14} className="nav-link-icon" />
                 <span>{translate('signIn', 'Đăng nhập')}</span>
               </NavLink>
             )}

@@ -19,6 +19,7 @@ import {
   SpellCheck,
   Timer,
 } from 'lucide-react'
+import UiIcon from '../components/common/Icon'
 import GlassCard from '../components/common/GlassCard'
 import SkillExamRoom from '../components/exam-hall/SkillExamRoom'
 import { SKILL_EXAMS, BANK_NOTE, findPaper, findSkillExam, papersFor } from '../features/exam-hall/skillLessons'
@@ -157,7 +158,7 @@ function SkillRoomCard({ item }) {
       <div className="exam-skill-card-head">
         <div className="exam-skill-card-badges">
           <span className="exam-skill-icon" aria-hidden="true">
-            <Icon size={18} />
+            {item.skill === 'LISTENING' ? <UiIcon name="headphones" size={18} /> : item.skill === 'READING' ? <UiIcon name="book-open" size={18} /> : item.skill === 'SPEAKING' ? <UiIcon name="microphone" size={18} /> : <Icon size={18} />}
           </span>
           <span className="exam-meta-pill">
             <Clock size={12} aria-hidden="true" />

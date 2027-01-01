@@ -1,6 +1,7 @@
 import { ArrowRight, Award, CheckCircle2, RotateCcw, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import GlassCard from '../common/GlassCard'
+import LottieSlot from '../common/LottieSlot'
 
 const SKILL_LABELS = {
   READING: 'Reading · Đọc hiểu',
@@ -32,7 +33,7 @@ export default function DiagnosticResult({ result, quickResult, disclaimer, onRe
         <GlassCard className="diagnostic-card diagnostic-result diagnostic-result-hero" aria-labelledby="diagnostic-result-title">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem' }}>
             <div style={{ display: 'grid', gap: '0.45rem' }}>
-              <p className="eyebrow" style={{ margin: 0 }}>KẾT QUẢ ĐÁNH GIÁ ĐẦU VÀO</p>
+              <p className="eyebrow" style={{ margin: 0 }}><LottieSlot name="diagnostic" size={28} /> KẾT QUẢ ĐÁNH GIÁ ĐẦU VÀO</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.75rem' }}>
                 <h2 id="diagnostic-result-title" className="font-display" style={{ margin: 0, fontSize: 'clamp(2rem, 4.5vw, 3rem)' }}>
                   Band {formatBand(placement.overallBandEstimate)}

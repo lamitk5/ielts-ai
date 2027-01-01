@@ -1,6 +1,6 @@
-import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Icon from '../common/Icon'
 
 const suggestions = [
   { label: 'Reading', to: '/practice/reading' },
@@ -126,7 +126,7 @@ function HeroSearch() {
           style={{ '--search-pointer-x': '50%', '--search-pointer-y': '50%' }}
         >
           <div className="hero-search-sweep-beam" aria-hidden="true" />
-          <Search aria-hidden="true" className="hero-search-icon" size={19} />
+          <Icon name="search" className="hero-search-icon" size={19} />
           <input
             id="hero-search-input"
             aria-describedby={error ? 'hero-search-error' : undefined}
@@ -142,7 +142,7 @@ function HeroSearch() {
           />
           <button className="hero-search-submit button-interactive" type="submit">
             <span>Tìm bài luyện</span>
-            <Search aria-hidden="true" size={16} />
+            <Icon name="search" size={16} />
           </button>
         </div>
         {error ? (

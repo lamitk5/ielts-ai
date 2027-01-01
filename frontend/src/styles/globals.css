@@ -1259,14 +1259,14 @@ input:focus-visible {
 
 .lumen-logo-path {
   fill: none;
-  stroke: var(--gold-light);
+  stroke: var(--brand);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2.2;
 }
 
-.lumen-logo-book { stroke: var(--gold); stroke-width: 1.65; }
-.lumen-logo-ray { stroke-width: 1.6; }
+.lumen-logo-book { stroke: var(--brand); stroke-width: 1.65; }
+.lumen-logo-ray { stroke: var(--coral); stroke-width: 1.6; }
 
 .lumen-logo-copy {
   display: grid;
@@ -1275,7 +1275,7 @@ input:focus-visible {
 }
 
 .lumen-logo-name {
-  color: var(--gold-light);
+  color: var(--brand);
   font-family: var(--font-display);
   font-size: 1.03rem;
   font-weight: 700;
@@ -6646,9 +6646,12 @@ input:focus-visible {
 }
 
 [data-theme='light'] .lumen-logo-path,
-[data-theme='light'] .lumen-logo-book,
+[data-theme='light'] .lumen-logo-book {
+  stroke: var(--brand);
+}
+
 [data-theme='light'] .lumen-logo-ray {
-  stroke: var(--accent);
+  stroke: var(--coral);
 }
 
 [data-theme='light'] .lumen-logo-subtitle,

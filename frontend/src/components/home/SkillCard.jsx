@@ -1,12 +1,13 @@
-import { ArrowRight, BookOpen, Headphones, Mic2, PenLine } from 'lucide-react'
+import { ArrowRight, PenLine } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import GlassCard from '../common/GlassCard'
+import LottieSlot from '../common/LottieSlot'
 
-const skillIcons = {
-  reading: BookOpen,
-  listening: Headphones,
-  writing: PenLine,
-  speaking: Mic2,
+const skillSlots = {
+  reading: 'skill-reading',
+  listening: 'skill-listening',
+  writing: 'skill-writing',
+  speaking: 'skill-speaking',
 }
 
 function SkillPreviewMotif({ id }) {
@@ -53,7 +54,6 @@ function SkillPreviewMotif({ id }) {
 }
 
 function SkillCard({ skill, index }) {
-  const Icon = skillIcons[skill.id] ?? BookOpen
   const headingId = `skill-card-${skill.id}-title`
 
   return (
@@ -67,7 +67,11 @@ function SkillCard({ skill, index }) {
       <div className="skill-card-topline">
         <span className="skill-card-number">{String(index + 1).padStart(2, '0')}</span>
         <span className="skill-card-icon" aria-hidden="true">
-          <Icon size={22} strokeWidth={1.6} />
+          <LottieSlot
+            name={skillSlots[skill.id] ?? 'skill-reading'}
+            size={22}
+            fallback={skill.id === 'writing' ? <PenLine size={22} strokeWidth={1.6} aria-hidden="true" /> : null}
+          />
         </span>
       </div>
       <SkillPreviewMotif id={skill.id} />

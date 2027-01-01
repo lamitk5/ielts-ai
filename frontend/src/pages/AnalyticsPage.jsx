@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
-import { BarChart3, TrendingDown } from 'lucide-react'
+import { TrendingDown } from 'lucide-react'
+import Icon from '../components/common/Icon'
+import LottieSlot from '../components/common/LottieSlot'
 import { useEffect, useState } from 'react'
 import GlassCard from '../components/common/GlassCard'
 import { getLearningAnalytics } from '../services/learningEnhancementsApi'
@@ -22,7 +24,7 @@ export default function AnalyticsPage() {
       </div>
       {error ? <div className="inline-error" role="alert">{error}</div> : null}
       {!analytics ? (
-        <p role="status" className="search-status">Đang tải phân tích…</p>
+        <p role="status" className="search-status"><LottieSlot name="loading" size={20} /> Đang tải phân tích…</p>
       ) : analytics.hasEvidence ? (
         <>
           <div className="analytics-skill-grid">
@@ -65,7 +67,7 @@ export default function AnalyticsPage() {
         </>
       ) : (
         <GlassCard className="learning-empty-state">
-          <BarChart3 size={32} />
+          <LottieSlot name="empty" size={32} fallback={<Icon name="bar-chart-2" size={32} />} />
           <h2>Chưa đủ dữ liệu để phân tích</h2>
           <p>Hoàn thành thêm bài luyện để mở khóa xu hướng.</p>
           <Link to="/practice">Luyện tập ngay</Link>

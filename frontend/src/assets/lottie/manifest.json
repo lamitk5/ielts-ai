@@ -1,0 +1,31 @@
+{
+  "icons": {
+    "search": "search.json",
+    "settings": "settings.json",
+    "bookmark": "bookmark.json",
+    "microphone": "microphone.json",
+    "headphones": "headphones.json",
+    "check-circle": "check-circle.json",
+    "menu-v2": "menu-v2.json",
+    "sun": "sun.json",
+    "moon": "moon.json",
+    "log-in": "log-in.json",
+    "home": "home.json",
+    "book-open": "book-open.json",
+    "bar-chart-2": "bar-chart-2.json",
+    "calendar": "calendar.json",
+    "trash": "trash.json",
+    "visibility": "visibility.json",
+    "loading-v2": "loading-v2.json"
+  },
+  "slots": {
+    "skill-reading": { "file": "skill-reading.json", "fallback": "book-open" },
+    "skill-listening": { "file": "skill-listening.json", "fallback": "headphones" },
+    "skill-writing": { "file": "skill-writing.json", "fallback": "book-open" },
+    "skill-speaking": { "file": "skill-speaking.json", "fallback": "microphone" },
+    "celebration": { "file": "celebration.json", "fallback": "check-circle" },
+    "empty": { "file": "empty.json", "fallback": "bookmark" },
+    "loading": { "file": "loading-v2.json", "fallback": "loading-v2" },
+    "diagnostic": { "file": "diagnostic.json", "fallback": "bar-chart-2" }
+  }
+}

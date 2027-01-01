@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Clock, RefreshCw } from 'lucide-react'
+import Icon from '../components/common/Icon'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import GlassCard from '../components/common/GlassCard'
@@ -245,7 +246,7 @@ export default function DiagnosticPage() {
                   onClick={handleSubmit}
                 >
                   <span className="button-label">
-                    <CheckCircle2 size={16} aria-hidden="true" />{' '}
+                    <Icon name="check-circle" size={16} />{' '}
                     {submitting ? 'Đang chấm điểm…' : 'Nộp bài & Xem band ước lượng'}
                   </span>
                 </button>

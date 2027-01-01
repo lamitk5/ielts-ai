@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import AnimatedSection from '../common/AnimatedSection'
+import Icon from '../common/Icon'
 import Button from '../common/Button'
 import HeroSearch, { HeroSuggestions } from './HeroSearch'
 import HeroBackground from './HeroBackground'
@@ -242,7 +243,7 @@ function HeroSection() {
                 {activeMode.id === 'speaking' ? (
                   <div className="studio-mock-speaking">
                     <div className="studio-speaking-ring" aria-hidden="true">
-                      <Mic2 size={18} />
+                      <Icon name="microphone" size={18} />
                     </div>
                     <div>
                       <p className="studio-speaking-topic">{activeMode.cueTopic}</p>

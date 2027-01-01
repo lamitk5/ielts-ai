@@ -1,4 +1,4 @@
-import { CalendarDays } from 'lucide-react'
+import Icon from '../common/Icon'
 import GlassCard from '../common/GlassCard'
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000
@@ -20,7 +20,7 @@ function ExamCountdownCard({ examDate }) {
     return (
       <GlassCard className="exam-countdown-card">
         <div className="progress-card-kicker">
-          <CalendarDays aria-hidden="true" size={18} />
+          <Icon name="calendar" size={18} />
           <span>Ngày thi mục tiêu</span>
         </div>
         <p className="exam-countdown-days">Chưa đặt ngày thi</p>
@@ -35,7 +35,7 @@ function ExamCountdownCard({ examDate }) {
   return (
     <GlassCard className="exam-countdown-card">
       <div className="progress-card-kicker">
-        <CalendarDays aria-hidden="true" size={18} />
+        <Icon name="calendar" size={18} />
         <span>Ngày thi mục tiêu</span>
       </div>
       <p className="exam-countdown-days">{remainingDays} ngày</p>

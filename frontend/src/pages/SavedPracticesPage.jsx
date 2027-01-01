@@ -1,4 +1,5 @@
-import { BookmarkCheck, Trash2 } from 'lucide-react'
+import Icon from '../components/common/Icon'
+import LottieSlot from '../components/common/LottieSlot'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/common/Button'
@@ -75,7 +76,7 @@ export default function SavedPracticesPage() {
         </div>
       </div>
 
-      {loading && <p className="search-status" role="status">Đang tải danh sách bài đã lưu…</p>}
+      {loading && <p className="search-status" role="status"><LottieSlot name="loading" size={20} /> Đang tải danh sách bài đã lưu…</p>}
       {error && <GlassCard className="search-empty" role="alert">{error}</GlassCard>}
 
       {!loading && !error && items.length > 0 && (
@@ -111,7 +112,7 @@ export default function SavedPracticesPage() {
                     }}
                     title="Bỏ lưu"
                   >
-                    <Trash2 size={16} />
+                    <Icon name="trash" size={16} />
                   </button>
                 </div>
 
@@ -143,7 +144,7 @@ export default function SavedPracticesPage() {
 
       {!loading && !error && items.length === 0 && (
         <GlassCard className="search-empty" role="status" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
-          <BookmarkCheck size={36} style={{ color: '#d97706', margin: '0 auto 1rem auto' }} />
+          <LottieSlot name="empty" size={36} fallback={<Icon name="bookmark" size={36} active />} />
           <h2 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>Bạn chưa lưu bài luyện nào.</h2>
           <p style={{ color: 'rgba(255, 255, 255, 0.7)', marginBottom: '1.5rem' }}>
             Hãy duyệt qua kho bài luyện tập hoặc tìm kiếm các chủ đề IELTS để lưu lại luyện sau.

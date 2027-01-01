@@ -1,5 +1,5 @@
-import { Eye, EyeOff } from 'lucide-react'
 import { useId, useState } from 'react'
+import Icon from '../common/Icon'
 
 function PasswordFlashlightField({ id, label, value, onChange, autoComplete, minLength, visibilityLabel, showLabel = 'Hiện', hideLabel = 'Ẩn', disabled = false }) {
   const generatedId = useId()
@@ -30,7 +30,7 @@ function PasswordFlashlightField({ id, label, value, onChange, autoComplete, min
           disabled={disabled}
           onClick={() => setIsVisible((visible) => !visible)}
         >
-          {isVisible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+          <Icon name="visibility" active={isVisible} />
         </button>
       </div>
     </div>

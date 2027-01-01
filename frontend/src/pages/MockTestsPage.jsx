@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
+import Icon from '../components/common/Icon'
 import GlassCard from '../components/common/GlassCard'
 import { listMockTestCatalog } from '../services/mockTestApi'
 import '../styles/exam-lobby.css'
@@ -24,12 +25,12 @@ const SECTION_LABELS = {
 
 const PREPARATION_CHECKLIST = [
   {
-    icon: Headphones,
+    icon: 'headphones',
     title: 'Tai nghe ổn định',
     desc: 'Kiểm tra âm lượng trước khi vào phần Listening.',
   },
   {
-    icon: Mic,
+    icon: 'microphone',
     title: 'Micro hoạt động',
     desc: 'Cấp quyền micro cho trình duyệt để thi phần Speaking.',
   },
@@ -94,11 +95,11 @@ export default function MockTestsPage() {
 
         <div className="exam-centre-steps" aria-label="Chuẩn bị trước khi thi thử">
           {PREPARATION_CHECKLIST.map((item) => {
-            const Icon = item.icon
+            const StepIcon = item.icon
             return (
               <div key={item.title} className="exam-centre-step">
                 <span className="exam-centre-step-icon" aria-hidden="true">
-                  <Icon size={16} />
+                  {typeof StepIcon === 'string' ? <Icon name={StepIcon} size={16} /> : <StepIcon size={16} />}
                 </span>
                 <div>
                   <strong>{item.title}</strong>

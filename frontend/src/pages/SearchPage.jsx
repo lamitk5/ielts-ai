@@ -1,4 +1,5 @@
-import { Bookmark, BookmarkCheck } from 'lucide-react'
+import Icon from '../components/common/Icon'
+import LottieSlot from '../components/common/LottieSlot'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import GlassCard from '../components/common/GlassCard'
@@ -118,7 +119,7 @@ function SearchPage() {
         )}
       </div>
 
-      {loading ? <p className="search-status" role="status">Đang tìm bài luyện tập…</p> : null}
+      {loading ? <p className="search-status" role="status"><LottieSlot name="loading" size={20} /> Đang tìm bài luyện tập…</p> : null}
 
       {!loading && filteredResults.length > 0 ? (
         <div className="search-results" aria-label="Kết quả tìm kiếm">
@@ -163,7 +164,7 @@ function SearchPage() {
                         fontSize: '0.85rem',
                       }}
                     >
-                      {isSaved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+                      <Icon name="bookmark" size={18} active={isSaved} />
                       <span>{isSaved ? 'Đã lưu' : 'Lưu bài'}</span>
                     </button>
                   )}
@@ -176,6 +177,7 @@ function SearchPage() {
 
       {!loading && !filteredResults.length ? (
         <GlassCard className="search-empty" role="status">
+          <LottieSlot name="empty" size={32} />
           Chưa tìm thấy bài luyện phù hợp. Hãy thử từ khóa khác.
         </GlassCard>
       ) : null}

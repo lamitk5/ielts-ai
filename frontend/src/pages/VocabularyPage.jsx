@@ -1,4 +1,6 @@
-import { BookOpen, Check, Eye, EyeOff, Layers, Pencil, Plus, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-react'
+import { BookOpen, Check, Eye, EyeOff, Layers, Pencil, Plus, RotateCcw, Sparkles } from 'lucide-react'
+import Icon from '../components/common/Icon'
+import LottieSlot from '../components/common/LottieSlot'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import TopicDrill from '../components/vocabulary/TopicDrill'
@@ -297,7 +299,7 @@ export default function VocabularyPage() {
 
       <div className="vocabulary-toolbar">
         <label className="search-input">
-          <Search size={16} aria-hidden="true" />
+          <Icon name="search" size={16} />
           <span className="sr-only">Tìm từ</span>
           <input
             placeholder="Tìm trong sổ tay…"
@@ -355,10 +357,10 @@ export default function VocabularyPage() {
       </div>
 
       {loading ? (
-        <p role="status" className="search-status">Đang tải sổ tay…</p>
+        <p role="status" className="search-status"><LottieSlot name="loading" size={20} /> Đang tải sổ tay…</p>
       ) : items.length === 0 ? (
         <GlassCard className="learning-empty-state">
-          <BookOpen size={28} />
+          <LottieSlot name="empty" size={28} fallback={<Icon name="book-open" size={28} />} />
           <p>Chưa có từ vựng phù hợp.</p>
           <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', maxWidth: '46ch' }}>
             Chọn một bộ từ IELTS Academic ở thanh trên để nạp nhanh 6 từ chuẩn Band 7.0–8.0, hoặc tự thêm từ bạn gặp khi luyện đề.
@@ -476,7 +478,7 @@ export default function VocabularyPage() {
                       aria-label={`Xóa ${item.word}`}
                       onClick={() => remove(item)}
                     >
-                      <Trash2 size={16} />
+                      <Icon name="trash" size={16} />
                     </button>
                   </div>
                 </div>

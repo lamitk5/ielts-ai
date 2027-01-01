@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  CalendarClock,
   CheckCircle2,
   ChevronRight,
   Clock,
@@ -9,6 +8,7 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react'
+import Icon from '../components/common/Icon'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -407,7 +407,7 @@ export default function StudyPlanPage() {
 
             <div style={{ display: 'grid', gap: '0.45rem', alignContent: 'start', minWidth: 'min(100%, 190px)' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: 'var(--text)' }}>
-                <CalendarClock size={18} aria-hidden="true" />
+                <Icon name="calendar" size={18} />
                 <span>
                   {plan.examDate || plan.daysRemaining > 0
                     ? `${plan.daysRemaining} ngày còn lại${weeksRemaining ? ` (~${weeksRemaining} tuần)` : ''}`
