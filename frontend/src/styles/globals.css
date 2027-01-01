@@ -206,7 +206,15 @@ input:focus-visible {
   overflow: hidden;
   pointer-events: none;
   contain: strict;
-  opacity: 0.52;
+  opacity: 1;
+  background:
+    radial-gradient(ellipse 58% 46% at 16% 10%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 62%),
+    radial-gradient(ellipse 50% 42% at 86% 8%, color-mix(in srgb, var(--accent-soft) 90%, transparent), transparent 58%),
+    radial-gradient(ellipse 64% 48% at 52% 92%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 64%),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 55%, transparent), transparent 42%);
+  background-size: 140% 140%, 130% 130%, 150% 150%, 100% 100%;
+  background-position: 0% 20%, 100% 0%, 50% 100%, 0% 0%;
+  animation: ambient-accent-shift 18s ease-in-out infinite;
 }
 
 .ambient-golden-particle {
@@ -219,10 +227,10 @@ input:focus-visible {
   background: var(--particle-core, var(--gold-light));
   box-shadow: var(--particle-shadow, 0 0 12px rgba(229, 201, 130, 0.32));
   filter: blur(var(--particle-blur));
-  opacity: var(--particle-opacity);
+  opacity: 0;
+  visibility: hidden;
   translate: var(--repel-x) var(--repel-y);
-  will-change: transform, translate;
-  animation: ambient-golden-drift var(--particle-duration) ease-in-out var(--particle-delay) infinite;
+  pointer-events: none;
 }
 
 .ambient-golden-particle::after {
@@ -231,8 +239,7 @@ input:focus-visible {
   border-radius: inherit;
   background: radial-gradient(circle, var(--particle-halo, rgba(255, 239, 188, 0.58)), transparent 70%);
   content: '';
-  opacity: var(--particle-halo-opacity, 0.42);
-  animation: ambient-golden-twinkle var(--particle-twinkle-duration, 18s) ease-in-out var(--particle-delay) infinite;
+  opacity: 0;
 }
 
 .ambient-golden-particle-dust {
@@ -258,7 +265,7 @@ input:focus-visible {
   border-radius: inherit;
   background: var(--particle-core);
   content: '';
-  opacity: 0.72;
+  opacity: 0;
 }
 
 .ambient-golden-particle-light {
@@ -301,14 +308,13 @@ input:focus-visible {
 .en-upload-debug-events { max-height: 13rem; overflow: auto; margin: .45rem 0 0; padding-left: 1.15rem; }
 .en-upload-debug-events li { overflow-wrap: anywhere; padding: .12rem 0; color: var(--text-secondary); }
 
-@keyframes ambient-golden-drift {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(var(--particle-drift-x), var(--particle-drift-y), 0); }
+@keyframes ambient-accent-shift {
+  0%, 100% { background-position: 0% 20%, 100% 0%, 50% 100%, 0% 0%; }
+  50% { background-position: 18% 8%, 82% 14%, 42% 88%, 0% 0%; }
 }
 
-@keyframes ambient-golden-twinkle {
-  0%, 100% { opacity: 0.24; scale: 0.78; }
-  50% { opacity: 0.72; scale: 1; }
+.ambient-golden-particles[data-animation-state='static'] {
+  animation: none;
 }
 
 .ambient-golden-particles[data-animation-state='static'] .ambient-golden-particle,
@@ -317,12 +323,22 @@ input:focus-visible {
   will-change: auto;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .ambient-golden-particles {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .ambient-golden-particles {
+  animation: none;
+}
+
 @media (max-width: 1279px) {
-  .ambient-golden-particle { opacity: calc(var(--particle-opacity) * 0.96); }
+  .ambient-golden-particle { opacity: 0; }
 }
 
 @media (max-width: 767px) {
-  .ambient-golden-particle { opacity: calc(var(--particle-opacity) * 0.9); }
+  .ambient-golden-particle { opacity: 0; }
 }
 
 .skip-link {
@@ -2470,14 +2486,6 @@ input:focus-visible {
   transform: translate(-50%, calc(-50% - 3px)) perspective(900px) rotateX(var(--hero-tilt-x)) rotateY(var(--hero-tilt-y));
 }
 
-.hero-visual-motion-enabled .hero-orbit-ring-large {
-  animation: hero-orbit-rotate-breathe 22s linear infinite;
-}
-
-.hero-visual-motion-enabled .hero-orbit-ring-small {
-  animation: hero-orbit-secondary 26s linear infinite reverse;
-}
-
 .hero-orbit-ring-large::after {
   position: absolute;
   top: -1px;
@@ -2503,10 +2511,6 @@ input:focus-visible {
 
 .hero-visual-motion-enabled .hero-intelligence-status::before {
   animation: hero-context-pulse 3.2s ease-in-out infinite;
-}
-
-.hero-visual-motion-enabled .hero-intelligence-sparkle {
-  animation: hero-sparkle-twinkle 7s ease-in-out infinite;
 }
 
 .hero-visual-motion-enabled .hero-signal-motion {
@@ -2553,17 +2557,6 @@ input:focus-visible {
   to { opacity: 1; }
 }
 
-@keyframes hero-orbit-rotate-breathe {
-  0% { transform: translate(-50%, -50%) rotate(-18deg) scale(1); }
-  50% { transform: translate(-50%, -50%) rotate(171deg) scale(1.015); }
-  100% { transform: translate(-50%, -50%) rotate(342deg) scale(1); }
-}
-
-@keyframes hero-orbit-secondary {
-  0% { transform: translate(-50%, -50%) rotate(32deg); }
-  100% { transform: translate(-50%, -50%) rotate(-328deg); }
-}
-
 @keyframes hero-core-breathe {
   0%, 100% { transform: scale(1); filter: brightness(1); }
   50% { transform: scale(1.025); filter: brightness(1.04); }
@@ -2582,12 +2575,6 @@ input:focus-visible {
 @keyframes hero-context-pulse {
   0%, 100% { opacity: 0.62; transform: scale(0.94); box-shadow: 0 0 0 rgba(207, 174, 103, 0); }
   50% { opacity: 1; transform: scale(1.06); box-shadow: 0 0 10px rgba(207, 174, 103, 0.42); }
-}
-
-@keyframes hero-sparkle-twinkle {
-  0%, 72%, 100% { opacity: 0.78; transform: scale(1); }
-  78% { opacity: 1; transform: scale(1.1); }
-  84% { opacity: 0.78; transform: scale(1); }
 }
 
 .foundation-proof {
@@ -2674,8 +2661,10 @@ input:focus-visible {
   transform: translateY(-1px) scale(1.025);
 }
 
-.button-interactive:active:not(:disabled) {
-  transform: scale(0.98);
+.button-interactive:active:not(:disabled),
+.button-press-bounce:active:not(:disabled) {
+  transform: scale(0.96);
+  transition: transform var(--motion-fast, 160ms) var(--ease-bounce, cubic-bezier(0.34, 1.4, 0.64, 1));
 }
 
 .button:disabled {
@@ -7915,5 +7904,131 @@ input:focus-visible {
 :root[data-reduced-motion='true'] .weekly-rhythm-grid > a:hover,
 :root[data-reduced-motion='true'] .weekly-rhythm-grid > a:focus-visible,
 :root[data-reduced-motion='true'] .weekly-rhythm-day:hover {
+  transform: none;
+}
+
+/* Motion refresh: staggered sections, bounce press, self-filling progress */
+@keyframes animated-section-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes skill-bar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes progress-ring-fill {
+  from { stroke-dashoffset: 188.5; }
+}
+
+@keyframes progress-preview-ring-fill {
+  from { transform: translate(-50%, -50%) scale(0.72); opacity: 0.18; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.animated-section-stagger > *:not(:only-child),
+.animated-section-stagger > :only-child > * {
+  animation: animated-section-enter var(--motion-slow, 420ms) var(--ease-bounce, ease-out) both;
+}
+
+.animated-section-stagger > *:nth-child(1),
+.animated-section-stagger > :only-child > *:nth-child(1) {
+  animation-delay: calc(var(--section-stagger-delay, 0s) + 0ms);
+}
+
+.animated-section-stagger > *:nth-child(2),
+.animated-section-stagger > :only-child > *:nth-child(2) {
+  animation-delay: calc(var(--section-stagger-delay, 0s) + 70ms);
+}
+
+.animated-section-stagger > *:nth-child(3),
+.animated-section-stagger > :only-child > *:nth-child(3) {
+  animation-delay: calc(var(--section-stagger-delay, 0s) + 140ms);
+}
+
+.animated-section-stagger > *:nth-child(4),
+.animated-section-stagger > :only-child > *:nth-child(4) {
+  animation-delay: calc(var(--section-stagger-delay, 0s) + 210ms);
+}
+
+.animated-section-stagger > *:nth-child(n + 5),
+.animated-section-stagger > :only-child > *:nth-child(n + 5) {
+  animation-delay: calc(var(--section-stagger-delay, 0s) + 280ms);
+}
+
+.skill-energy-fill,
+.roadmap-progress-fill,
+.study-plan-progress-fill,
+.lessons-progress-fill,
+.rubric-bar-fill {
+  transform-origin: left center;
+  animation: skill-bar-fill var(--motion-slow, 420ms) var(--ease-bounce, ease-out) both;
+}
+
+.teacher-ring-fill {
+  animation: progress-ring-fill var(--motion-slow, 420ms) var(--ease-bounce, ease-out) both;
+}
+
+.progress-preview-ring {
+  animation: progress-preview-ring-fill var(--motion-slow, 420ms) var(--ease-bounce, ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-section-stagger > *:not(:only-child),
+  .animated-section-stagger > :only-child > *,
+  .skill-energy-fill,
+  .roadmap-progress-fill,
+  .study-plan-progress-fill,
+  .lessons-progress-fill,
+  .rubric-bar-fill,
+  .teacher-ring-fill,
+  .progress-preview-ring,
+  .button-interactive:active:not(:disabled) {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+
+  .skill-energy-fill,
+  .roadmap-progress-fill,
+  .study-plan-progress-fill,
+  .lessons-progress-fill,
+  .rubric-bar-fill {
+    transform: none;
+  }
+
+  .progress-preview-ring {
+    transform: translate(-50%, -50%);
+  }
+}
+
+:root[data-reduced-motion='true'] .animated-section-stagger > *:not(:only-child),
+:root[data-reduced-motion='true'] .animated-section-stagger > :only-child > *,
+:root[data-reduced-motion='true'] .skill-energy-fill,
+:root[data-reduced-motion='true'] .roadmap-progress-fill,
+:root[data-reduced-motion='true'] .study-plan-progress-fill,
+:root[data-reduced-motion='true'] .lessons-progress-fill,
+:root[data-reduced-motion='true'] .rubric-bar-fill,
+:root[data-reduced-motion='true'] .teacher-ring-fill,
+:root[data-reduced-motion='true'] .progress-preview-ring,
+:root[data-reduced-motion='true'] .button-interactive:active:not(:disabled) {
+  animation: none;
+  transition: none;
+}
+
+:root[data-reduced-motion='true'] .skill-energy-fill,
+:root[data-reduced-motion='true'] .roadmap-progress-fill,
+:root[data-reduced-motion='true'] .study-plan-progress-fill,
+:root[data-reduced-motion='true'] .lessons-progress-fill,
+:root[data-reduced-motion='true'] .rubric-bar-fill {
+  transform: none;
+}
+
+:root[data-reduced-motion='true'] .progress-preview-ring {
+  transform: translate(-50%, -50%);
+}
+
+:root[data-reduced-motion='true'] .button-interactive:active:not(:disabled) {
   transform: none;
 }

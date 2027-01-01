@@ -138,6 +138,7 @@ function AmbientGoldenParticles() {
   const pointerModeRef = useRef('idle')
   const frameRef = useRef(null)
   const particleTheme = preferenceContext?.preferences.themeMode === 'light' || document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+  const accentPreset = preferenceContext?.preferences.accentPreset ?? document.documentElement.dataset.accent ?? 'gold'
   const reducedMotion = preferenceContext?.reducedMotion ?? systemReducedMotion
   const particles = useMemo(() => selectParticles(viewportWidth), [viewportWidth])
 
@@ -271,6 +272,7 @@ function AmbientGoldenParticles() {
       data-particle-count={particles.length}
       data-repulsion-radius={REPULSION_RADIUS}
       data-max-velocity={MAX_REPEL_VELOCITY}
+      data-accent-preset={accentPreset}
       aria-hidden="true"
       style={{ pointerEvents: 'none' }}
     >
