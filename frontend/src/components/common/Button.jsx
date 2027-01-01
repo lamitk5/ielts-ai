@@ -24,7 +24,7 @@ function Button({
   return (
     <button
       type={type}
-      className={`button button-interactive button-control btn-liquid ${selectedVariant} ${selectedSize} ${className}`.trim()}
+      className={`button button-interactive button-control btn-liquid button-press-bounce ${selectedVariant} ${selectedSize} ${className}`.trim()}
       {...props}
     >
       <span className="button-label">{children}</span>

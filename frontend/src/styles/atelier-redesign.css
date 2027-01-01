@@ -72,7 +72,7 @@
 }
 
 :root:not([data-exam-mode='true']) .ambient-golden-particles {
-  opacity: 0.26;
+  opacity: 1;
 }
 
 /* ==========================================================================
