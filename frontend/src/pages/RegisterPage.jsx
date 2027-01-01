@@ -4,6 +4,7 @@ import Button from '../components/common/Button'
 import AuthCinematicShell from '../components/auth/AuthCinematicShell'
 import PasswordFlashlightField from '../components/auth/PasswordFlashlightField'
 import { useAuth } from '../features/auth/AuthProvider'
+import { AUTH_PAUSED } from '../features/auth/authConfig'
 import { useOptionalPreferences } from '../features/preferences/PreferenceProvider'
 
 function RegisterPage() {
@@ -18,6 +19,26 @@ function RegisterPage() {
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  if (AUTH_PAUSED) {
+    return (
+      <AuthCinematicShell labelledBy="register-title">
+        {() => (
+          <div className="auth-card auth-card-register">
+            <p className="eyebrow">LUMEN IELTS · CHẾ ĐỘ KHÁCH</p>
+            <h1 id="register-title" className="font-display">Đăng ký tạm dừng</h1>
+            <p className="foundation-copy">
+              Tính năng tạo tài khoản đang được tạm dừng. Bạn có thể vào thẳng kho đề để làm Reading, Listening, Writing và Speaking.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1rem' }}>
+              <Link to="/practice" className="button button-primary button-lg">Vào kho đề ngay</Link>
+              <Link to="/" className="button button-secondary button-lg">Về trang chủ</Link>
+            </div>
+          </div>
+        )}
+      </AuthCinematicShell>
+    )
+  }
 
   async function handleSubmit(event, isLampOn) {
     event.preventDefault()

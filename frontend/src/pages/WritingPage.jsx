@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import GlassCard from '../components/common/GlassCard'
 import { useAuth } from '../features/auth/AuthProvider'
+import { AUTH_PAUSED } from '../features/auth/authConfig'
 import { usePreferences } from '../features/preferences/PreferenceProvider'
 import { getWritingSubmissions, saveWritingAttemptDraft, startWritingAttempt, submitWriting, submitWritingAttempt } from '../features/writing/writingApi'
 import { getCurrentDraft, saveDraft, deleteDraft } from '../services/learningDraftsApi'
@@ -43,6 +44,7 @@ function WritingPage() {
             label: item.label ?? item.title ?? item.taskType,
             prompt: item.prompt ?? item.description ?? '',
             minimumWords: item.minimumWords ?? (String(item.id).startsWith('task-2') ? 250 : 150),
+            referencePdfUrl: item.referencePdfUrl ?? null,
           }))
           .filter((item) => item.id && item.prompt)
         if (mapped.length > 0) setTasks(mapped)
@@ -152,9 +154,11 @@ function WritingPage() {
     return () => { active = false }
   }, [isAuthenticated, taskId])
 
-  // Fetch history for authenticated members
+  const canUseHistory = isAuthenticated || AUTH_PAUSED
+
+  // Fetch history for authenticated members (and guests when AUTH_PAUSED is active)
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!canUseHistory) {
       setHistory({ status: 'idle', items: [] })
       return undefined
     }
@@ -164,7 +168,7 @@ function WritingPage() {
       .then((items) => active && setHistory({ status: 'ready', items: Array.isArray(items) ? items : [] }))
       .catch(() => active && setHistory({ status: 'error', items: [] }))
     return () => { active = false }
-  }, [isAuthenticated])
+  }, [canUseHistory])
 
   const handleTextChange = (nextText) => {
     setResponseText(nextText)
@@ -216,7 +220,7 @@ function WritingPage() {
     if (event?.preventDefault) event.preventDefault()
     setError('')
     setAssessment(null)
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !AUTH_PAUSED) {
       setError('Đăng nhập để lưu và nhận đánh giá bài viết.')
       return
     }
@@ -231,6 +235,13 @@ function WritingPage() {
         : await submitWriting(taskId, responseText)
       setAssessment(result.assessment ?? result)
       if (writingAttempt?.id) setWritingAttempt(result)
+      if (canUseHistory) {
+        getWritingSubmissions()
+          .then((items) => {
+            if (Array.isArray(items)) setHistory({ status: 'ready', items })
+          })
+          .catch(() => {})
+      }
       if (draftId) {
         deleteDraft(draftId).catch(() => {})
         setDraftId(null)
@@ -244,7 +255,7 @@ function WritingPage() {
   }
 
   return (
-    <section className="writing-page writing-page-editorial" aria-labelledby="writing-title">
+    <section className="writing-page writing-page-editorial writing-room-shell" aria-labelledby="writing-title">
       <div className="writing-page-header">
         <p className="eyebrow">LUYỆN TẬP WRITING</p>
         <h1 id="writing-title" className="font-display">Writing practice</h1>
@@ -279,6 +290,7 @@ function WritingPage() {
             <WritingEditorPane
               value={responseText}
               onChange={handleTextChange}
+              onApplyFix={handleTextChange}
               wordCount={wordCount}
               minWords={selectedTask.minimumWords}
               saveStatus={saveStatus}
@@ -295,7 +307,7 @@ function WritingPage() {
         />
       </form>
 
-      {isAuthenticated ? (
+      {canUseHistory ? (
         <GlassCard className="practice-history" aria-labelledby="writing-history-title">
           <div className="practice-history-heading">
             <div>

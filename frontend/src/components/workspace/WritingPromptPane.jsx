@@ -1,4 +1,3 @@
-import GlassCard from '../common/GlassCard'
 import './workspace.css'
 
 export function WritingPromptPane({
@@ -37,8 +36,7 @@ export function WritingPromptPane({
         </div>
       </div>
 
-      <GlassCard className="writing-prompt-card writing-prompt-card-editorial" role="region" aria-label="Nội dung đề bài chi tiết">
-        <h2 className="writing-prompt-title font-display">{currentTask?.prompt}</h2>
+      <section className="writing-prompt-card writing-prompt-card-editorial writing-prompt-sheet" role="region" aria-label="Nội dung đề bài chi tiết">
         <div className="writing-prompt-meta">
           <span className="writing-meta-pill">
             Tối thiểu {currentTask?.minimumWords ?? 150} từ
@@ -46,7 +44,18 @@ export function WritingPromptPane({
           <span className="writing-meta-pill">
             Hiện có {wordCount} từ
           </span>
+          {currentTask?.referencePdfUrl ? (
+            <a
+              href={currentTask.referencePdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="button button-secondary button-sm"
+            >
+              Mở đề gốc / Nhận xét giám khảo (PDF)
+            </a>
+          ) : null}
         </div>
+        <h2 className="writing-prompt-title">{currentTask?.prompt}</h2>
         <div className="writing-prompt-instructions">
           <p className="writing-instruction-title">Hướng dẫn làm bài:</p>
           <ul className="writing-instruction-list">
@@ -55,7 +64,7 @@ export function WritingPromptPane({
             <li>Sau khi hoàn thành, nhấn <strong>Gửi bài viết</strong> để nhận phân tích và ước lượng band điểm từ Én.</li>
           </ul>
         </div>
-      </GlassCard>
+      </section>
     </article>
   )
 }

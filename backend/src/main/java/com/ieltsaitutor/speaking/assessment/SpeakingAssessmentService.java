@@ -59,7 +59,7 @@ public class SpeakingAssessmentService {
 
     public SpeakingAssessment assess(String part, String prompt, Path audio) {
         if (audio == null) {
-            return result(NO_SPEECH, null, null, OpenPronounceReport.noAudio(), PronunciationAssessment.noAudio(),
+            return result(part, prompt, NO_SPEECH, null, null, OpenPronounceReport.noAudio(), PronunciationAssessment.noAudio(),
                     null, null, SpeakingContentScorer.score(part, prompt, ""));
         }
         if (!slots.tryAcquire()) {
@@ -86,12 +86,12 @@ public class SpeakingAssessmentService {
         }
         if (text == null || text.isBlank()) {
             boolean anyAvailable = transcribers.stream().anyMatch(SpeechTranscriber::available) || pronunciation.installed();
-            return result(anyAvailable ? NO_SPEECH : STT_NOT_AVAILABLE, null, null, sound, pronDetails, null, null,
+            return result(part, prompt, anyAvailable ? NO_SPEECH : STT_NOT_AVAILABLE, null, null, sound, pronDetails, null, null,
                     anyAvailable ? SpeakingContentScorer.score(part, prompt, "")
                             : new SpeakingContentScorer.ContentScore(null, null, null, null, null, List.of(STT_HINT), SpeakingContentScorer.DISCLAIMER));
         }
         SpeakingGrammarAnalyzer.GrammarReport grammarReport = grammarAnalyzer == null ? null : grammarAnalyzer.analyze(text);
-        return result(HEARD, text, provider, sound, pronDetails, metrics, grammarReport,
+        return result(part, prompt, HEARD, text, provider, sound, pronDetails, metrics, grammarReport,
                 SpeakingContentScorer.score(part, prompt, text, metrics, grammarReport));
     }
 
@@ -159,6 +159,8 @@ public class SpeakingAssessmentService {
     }
 
     private SpeakingAssessment result(
+            String part,
+            String prompt,
             String status,
             String transcript,
             String provider,
@@ -167,9 +169,23 @@ public class SpeakingAssessmentService {
             SpeakingFluencyMetrics metrics,
             SpeakingGrammarAnalyzer.GrammarReport grammarReport,
             SpeakingContentScorer.ContentScore content) {
+        boolean hasSpeech = HEARD.equals(status) && transcript != null && !transcript.isBlank();
+        List<SpeakingInlineGrammarHighlight> grammarHighlights = hasSpeech
+                ? SpeakingDeepCoachAnalyzer.buildGrammarHighlights(transcript, grammarReport)
+                : List.of();
+        List<SpeakingFillerHighlight> fillerHighlights = hasSpeech
+                ? SpeakingDeepCoachAnalyzer.buildFillerHighlights(transcript)
+                : List.of();
+        List<SpeakingLexicalUpgrade> lexicalUpgrades = hasSpeech
+                ? SpeakingDeepCoachAnalyzer.buildLexicalUpgrades(transcript, prompt)
+                : List.of();
+        SpeakingModelAnswer modelAnswer = hasSpeech
+                ? SpeakingDeepCoachAnalyzer.buildModelAnswer(part, prompt, transcript)
+                : null;
         return new SpeakingAssessment(status, transcript, content.overall(), content.fluencyAndCoherence(), content.lexicalResource(),
                 content.grammaticalRangeAndAccuracy(), content.topicRelevanceScore(), content.notes(), sound, pronDetails, grammarReport,
-                content.disclaimer(), metrics, provider, SCORING_METHOD, null);
+                content.disclaimer(), metrics, provider, SCORING_METHOD, null,
+                grammarHighlights, fillerHighlights, lexicalUpgrades, modelAnswer);
     }
 
     public Path storeAudio(byte[] bytes, String suffix) throws IOException {
@@ -224,12 +240,35 @@ public class SpeakingAssessmentService {
             SpeakingFluencyMetrics delivery,
             String transcriptionProvider,
             String scoringMethod,
-            String attemptId) {
+            String attemptId,
+            List<SpeakingInlineGrammarHighlight> inlineGrammarHighlights,
+            List<SpeakingFillerHighlight> fillerHighlights,
+            List<SpeakingLexicalUpgrade> lexicalUpgrades,
+            SpeakingModelAnswer modelAnswer) {
+
+        public SpeakingAssessment {
+            inlineGrammarHighlights = inlineGrammarHighlights == null ? List.of() : List.copyOf(inlineGrammarHighlights);
+            fillerHighlights = fillerHighlights == null ? List.of() : List.copyOf(fillerHighlights);
+            lexicalUpgrades = lexicalUpgrades == null ? List.of() : List.copyOf(lexicalUpgrades);
+        }
+
+        public SpeakingAssessment(
+                String status, String transcript, Double contentBand, Double fluencyAndCoherence, Double lexicalResource,
+                Double grammaticalRangeAndAccuracy, Double topicRelevanceScore, List<String> contentNotes,
+                OpenPronounceReport pronunciation, PronunciationAssessment pronunciationDetails,
+                SpeakingGrammarAnalyzer.GrammarReport grammar, String disclaimer, SpeakingFluencyMetrics delivery,
+                String transcriptionProvider, String scoringMethod, String attemptId) {
+            this(status, transcript, contentBand, fluencyAndCoherence, lexicalResource, grammaticalRangeAndAccuracy,
+                    topicRelevanceScore, contentNotes, pronunciation, pronunciationDetails, grammar, disclaimer,
+                    delivery, transcriptionProvider, scoringMethod, attemptId,
+                    List.of(), List.of(), List.of(), null);
+        }
 
         public SpeakingAssessment withAttemptId(String id) {
             return new SpeakingAssessment(status, transcript, contentBand, fluencyAndCoherence, lexicalResource,
                     grammaticalRangeAndAccuracy, topicRelevanceScore, contentNotes, pronunciation, pronunciationDetails,
-                    grammar, disclaimer, delivery, transcriptionProvider, scoringMethod, id);
+                    grammar, disclaimer, delivery, transcriptionProvider, scoringMethod, id,
+                    inlineGrammarHighlights, fillerHighlights, lexicalUpgrades, modelAnswer);
         }
     }
 }

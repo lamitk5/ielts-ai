@@ -122,7 +122,8 @@ public class JdbcWritingRepository implements WritingRepository {
                     objectMapper.convertValue(node.path("suggestions"), java.util.List.class),
                     objectMapper.convertValue(node.path("citations"), java.util.List.class),
                     text(node, "groundingStatus", "NOT_ENABLED"), node.path("grounded").asBoolean(false),
-                    text(node, "disclaimer", "Band ước lượng — không phải điểm thi chính thức."), createdAt, responseText, wordCount);
+                    text(node, "disclaimer", "Band ước lượng — không phải điểm thi chính thức."), createdAt, responseText, wordCount,
+                    readInlineIssues(node), readLexicalUpgrades(node), readBand8Sample(node));
         } catch (Exception exception) {
             return new WritingAssessment("UNAVAILABLE", userId, taskId, null, java.util.Map.of(), java.util.List.of(),
                     java.util.List.of(), java.util.List.of(), java.util.List.of(), "NOT_ENABLED", false,
@@ -151,7 +152,38 @@ public class JdbcWritingRepository implements WritingRepository {
                 objectMapper.convertValue(node.path("suggestions"), java.util.List.class),
                 objectMapper.convertValue(node.path("citations"), java.util.List.class),
                 text(node, "groundingStatus", "NOT_ENABLED"), node.path("grounded").asBoolean(false),
-                text(node, "disclaimer", "Band ước lượng — không phải điểm thi chính thức."), createdAt, responseText, wordCount);
+                text(node, "disclaimer", "Band ước lượng — không phải điểm thi chính thức."), createdAt, responseText, wordCount,
+                readInlineIssues(node), readLexicalUpgrades(node), readBand8Sample(node));
+    }
+
+    private List<WritingInlineIssue> readInlineIssues(JsonNode node) {
+        JsonNode arr = node.path("inlineIssues");
+        if (!arr.isArray()) return List.of();
+        try {
+            return objectMapper.convertValue(arr, new com.fasterxml.jackson.core.type.TypeReference<List<WritingInlineIssue>>() {});
+        } catch (Exception ignored) {
+            return List.of();
+        }
+    }
+
+    private List<WritingLexicalUpgrade> readLexicalUpgrades(JsonNode node) {
+        JsonNode arr = node.path("lexicalUpgrades");
+        if (!arr.isArray()) return List.of();
+        try {
+            return objectMapper.convertValue(arr, new com.fasterxml.jackson.core.type.TypeReference<List<WritingLexicalUpgrade>>() {});
+        } catch (Exception ignored) {
+            return List.of();
+        }
+    }
+
+    private WritingBand8Sample readBand8Sample(JsonNode node) {
+        JsonNode sample = node.path("band8Sample");
+        if (sample.isMissingNode() || sample.isNull() || !sample.isObject()) return null;
+        try {
+            return objectMapper.convertValue(sample, WritingBand8Sample.class);
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private JsonNode read(String payload) { try { return objectMapper.readTree(payload == null ? "{}" : payload); } catch (Exception ignored) { return objectMapper.createObjectNode(); } }

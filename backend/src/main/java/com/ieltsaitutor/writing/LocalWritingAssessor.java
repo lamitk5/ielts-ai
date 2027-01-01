@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.ieltsaitutor.practice.khode.KhoDeCatalogService;
 import com.ieltsaitutor.speaking.assessment.SpeakingContentScorer;
 import com.ieltsaitutor.speaking.assessment.SpeakingGrammarAnalyzer;
 
@@ -41,16 +42,30 @@ public class LocalWritingAssessor {
             Pattern.CASE_INSENSITIVE);
 
     private final SpeakingGrammarAnalyzer grammarAnalyzer;
+    private final KhoDeCatalogService khoDeCatalog;
+
+    public LocalWritingAssessor(SpeakingGrammarAnalyzer grammarAnalyzer) {
+        this(grammarAnalyzer, null);
+    }
 
     @Autowired
-    public LocalWritingAssessor(@Autowired(required = false) SpeakingGrammarAnalyzer grammarAnalyzer) {
+    public LocalWritingAssessor(
+            @Autowired(required = false) SpeakingGrammarAnalyzer grammarAnalyzer,
+            @Autowired(required = false) KhoDeCatalogService khoDeCatalog) {
         this.grammarAnalyzer = grammarAnalyzer != null ? grammarAnalyzer : new SpeakingGrammarAnalyzer();
+        this.khoDeCatalog = khoDeCatalog;
     }
 
     public WritingAssessment assess(UUID userId, String taskId, String taskType, String responseText) {
-        String text = responseText == null ? "" : responseText.trim();
+        String rawText = responseText == null ? "" : responseText;
+        String text = rawText.trim();
         List<String> words = extractWords(text);
         int wordCount = words.size();
+        boolean isTask1 = "TASK_1".equalsIgnoreCase(taskType) || (taskId != null && taskId.toLowerCase(Locale.ROOT).startsWith("task-1"));
+        String promptText = WritingTaskBank.findById(taskId)
+                .or(() -> khoDeCatalog != null ? khoDeCatalog.findWritingTask(taskId) : java.util.Optional.empty())
+                .map(WritingTask::prompt)
+                .orElse("");
         if (wordCount < 20) {
             return new WritingAssessment(
                     "UNAVAILABLE",
@@ -67,11 +82,12 @@ public class LocalWritingAssessor {
                     LOCAL_DISCLAIMER,
                     Instant.now(),
                     text,
-                    wordCount);
+                    wordCount,
+                    List.of(),
+                    WritingDeepFeedbackEngine.buildLexicalUpgrades(rawText, promptText, isTask1),
+                    WritingDeepFeedbackEngine.buildBand8Sample(taskId, promptText, rawText, isTask1));
         }
-        boolean isTask1 = "TASK_1".equalsIgnoreCase(taskType);
         int minWords = isTask1 ? 150 : 250;
-        String promptText = WritingTaskBank.findById(taskId).map(WritingTask::prompt).orElse("");
         double topicRelevance = promptText.isBlank() ? 100.0 : SpeakingContentScorer.topicRelevanceScore(promptText, words);
         boolean offTopic = !promptText.isBlank() && wordCount >= 30 && topicRelevance < 20.0;
 
@@ -90,7 +106,7 @@ public class LocalWritingAssessor {
         boolean hasOpinion = OPINION_MARKERS.matcher(text).find();
         int complexHits = countMatches(COMPLEX_STRUCTURES, text);
 
-        SpeakingGrammarAnalyzer.GrammarReport grammarReport = grammarAnalyzer.analyze(text);
+        SpeakingGrammarAnalyzer.GrammarReport grammarReport = grammarAnalyzer.analyze(rawText);
 
         // 1. Task Achievement / Task Response
         double ta = 5.0;
@@ -196,6 +212,10 @@ public class LocalWritingAssessor {
         }
         if (suggestions.isEmpty()) suggestions.add("Tiếp tục tinh chỉnh lập luận chuyên sâu và đa dạng câu phức để hướng tới Band 8.0+.");
 
+        List<WritingInlineIssue> inlineIssues = WritingDeepFeedbackEngine.buildInlineIssues(rawText, grammarReport);
+        List<WritingLexicalUpgrade> lexicalUpgrades = WritingDeepFeedbackEngine.buildLexicalUpgrades(rawText, promptText, isTask1);
+        WritingBand8Sample band8Sample = WritingDeepFeedbackEngine.buildBand8Sample(taskId, promptText, rawText, isTask1);
+
         return new WritingAssessment(
                 "ANSWERED",
                 userId,
@@ -211,7 +231,10 @@ public class LocalWritingAssessor {
                 LOCAL_DISCLAIMER,
                 Instant.now(),
                 text,
-                wordCount);
+                wordCount,
+                inlineIssues,
+                lexicalUpgrades,
+                band8Sample);
     }
 
     private static List<String> extractWords(String text) {

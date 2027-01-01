@@ -3,8 +3,11 @@ package com.ieltsaitutor.writing;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import jakarta.servlet.http.HttpServletRequest;
+
+import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ieltsaitutor.auth.AuthInterceptor;
 import com.ieltsaitutor.auth.AuthPrincipal;
+import com.ieltsaitutor.practice.khode.KhoDeCatalogService;
 
 @RestController
 @RequestMapping("/api/practice/writing")
@@ -27,28 +31,47 @@ public class WritingController {
     private final WritingRepository repository;
     private final WritingEvaluationService evaluationService;
     private final WritingVersionComparisonService comparisonService;
+    private final KhoDeCatalogService khoDeCatalog;
 
     public WritingController(
             WritingAssessmentService service,
             WritingRepository repository,
             WritingEvaluationService evaluationService,
             WritingVersionComparisonService comparisonService) {
+        this(service, repository, evaluationService, comparisonService, null);
+    }
+
+    @Autowired
+    public WritingController(
+            WritingAssessmentService service,
+            WritingRepository repository,
+            WritingEvaluationService evaluationService,
+            WritingVersionComparisonService comparisonService,
+            @Autowired(required = false) KhoDeCatalogService khoDeCatalog) {
         this.service = service;
         this.repository = repository;
         this.evaluationService = evaluationService;
         this.comparisonService = comparisonService;
+        this.khoDeCatalog = khoDeCatalog;
     }
 
     @GetMapping("/tasks")
     public List<WritingTask> tasks() {
-        return WritingTaskBank.all();
+        if (khoDeCatalog == null || khoDeCatalog.writingTasks().isEmpty()) {
+            return WritingTaskBank.all();
+        }
+        return Stream.concat(WritingTaskBank.all().stream(), khoDeCatalog.writingTasks().stream()).toList();
     }
+
+    private static final int MAX_ESSAY_CHARS = 30_000;
 
     @PostMapping("/submissions")
     public WritingAssessment submit(@RequestBody SubmissionRequest request, HttpServletRequest httpRequest) {
         AuthPrincipal principal = principal(httpRequest);
-        if (request.responseText() == null || request.responseText().trim().split("\\s+").length < 20)
+        if (request == null || request.responseText() == null || request.responseText().trim().split("\\s+").length < 20)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bài viết cần thêm nội dung để đánh giá.");
+        if (request.responseText().length() > MAX_ESSAY_CHARS)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bài viết vượt quá giới hạn 30.000 ký tự.");
         return service.assess(principal.userId(), request.taskId(), request.responseText());
     }
 
@@ -70,12 +93,14 @@ public class WritingController {
 
     @PutMapping("/attempts/{attemptId}/draft")
     public WritingAttemptResponse saveAttemptDraft(@PathVariable UUID attemptId, @RequestBody DraftRequest request, HttpServletRequest httpRequest) {
-        return WritingAttemptResponse.from(service.saveAttemptDraft(principal(httpRequest).userId(), attemptId, request.responseText()));
+        validateTextLength(request == null ? null : request.responseText());
+        return WritingAttemptResponse.from(service.saveAttemptDraft(principal(httpRequest).userId(), attemptId, request == null ? null : request.responseText()));
     }
 
     @PostMapping("/attempts/{attemptId}/submit")
     public WritingAttemptResponse submitAttempt(@PathVariable UUID attemptId, @RequestBody DraftRequest request, HttpServletRequest httpRequest) {
-        return WritingAttemptResponse.from(service.submitAttempt(principal(httpRequest).userId(), attemptId, request.responseText()));
+        validateTextLength(request == null ? null : request.responseText());
+        return WritingAttemptResponse.from(service.submitAttempt(principal(httpRequest).userId(), attemptId, request == null ? null : request.responseText()));
     }
 
     // Phase 4C Canonical & Versioning Endpoints
@@ -91,7 +116,8 @@ public class WritingController {
             @RequestBody CreateVersionRequest req,
             HttpServletRequest request) {
         AuthPrincipal principal = principal(request);
-        return evaluationService.createVersion(principal.userId(), submissionId, req.responseText(), req.parentVersionId());
+        validateTextLength(req == null ? null : req.responseText());
+        return evaluationService.createVersion(principal.userId(), submissionId, req == null ? null : req.responseText(), req == null ? null : req.parentVersionId());
     }
 
     @PostMapping("/submissions/{submissionId}/versions/{versionId}/evaluate")
@@ -139,6 +165,12 @@ public class WritingController {
         WritingEvaluationResult targetEval = evaluationService.getLatestEvaluation(principal.userId(), submissionId, target.id()).orElse(null);
 
         return comparisonService.compare(base, baseEval, target, targetEval);
+    }
+
+    private static void validateTextLength(String text) {
+        if (text != null && text.length() > MAX_ESSAY_CHARS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bài viết vượt quá giới hạn 30.000 ký tự.");
+        }
     }
 
     private AuthPrincipal principal(HttpServletRequest request) {

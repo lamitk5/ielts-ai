@@ -12,6 +12,12 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import com.ieltsaitutor.practice.PracticeSet;
+import com.ieltsaitutor.practice.khode.KhoDeCatalogService;
+import com.ieltsaitutor.practice.repository.DatabasePracticeCatalogStore;
+import com.ieltsaitutor.speaking.SpeakingPrompt;
+import com.ieltsaitutor.writing.WritingTask;
+
 @Service
 public class PracticeSearchService {
     private static final int MAX_QUERY_LENGTH = 120;
@@ -19,6 +25,8 @@ public class PracticeSearchService {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final DatabasePracticeCatalogStore catalogStore;
+    private final KhoDeCatalogService khoDeCatalog;
 
     private final List<PracticeSearchResult> staticCatalog = List.of(
             new PracticeSearchResult("reading-foundation-01", "Reading foundation", "Reading",
@@ -45,12 +53,21 @@ public class PracticeSearchService {
                     "How can cities support lifelong learning?", "/practice/speaking", "SPEAKING_TOPIC", "Speaking Topic"));
 
     public PracticeSearchService() {
-        this(null);
+        this(null, null, null);
+    }
+
+    public PracticeSearchService(NamedParameterJdbcTemplate jdbc) {
+        this(jdbc, null, null);
     }
 
     @Autowired
-    public PracticeSearchService(NamedParameterJdbcTemplate jdbc) {
+    public PracticeSearchService(
+            NamedParameterJdbcTemplate jdbc,
+            @Autowired(required = false) DatabasePracticeCatalogStore catalogStore,
+            @Autowired(required = false) KhoDeCatalogService khoDeCatalog) {
         this.jdbc = jdbc;
+        this.catalogStore = catalogStore;
+        this.khoDeCatalog = khoDeCatalog;
     }
 
     public List<PracticeSearchResult> search(String query) {
@@ -95,6 +112,46 @@ public class PracticeSearchService {
         for (PracticeSearchResult topic : speakingTopics) {
             if (matches(topic, tokens, normalized)) {
                 results.add(topic);
+            }
+        }
+
+        // 4b. Seeded Reading & Listening catalog (including kho-de)
+        if (catalogStore != null) {
+            for (PracticeSet set : catalogStore.findAll()) {
+                String skillName = set.skill() == null ? "Reading" : set.skill();
+                String route = "/practice/" + skillName.toLowerCase(Locale.ROOT) + "?setId=" + set.id();
+                PracticeSearchResult candidate = new PracticeSearchResult(
+                        set.id(), set.title(), skillName, set.description(), route, "PRACTICE_SET", "Kho đề");
+                if (matches(candidate, tokens, normalized)
+                        && results.stream().noneMatch(r -> r.id().equalsIgnoreCase(candidate.id()))) {
+                    results.add(candidate);
+                }
+            }
+        }
+
+        // 4c. Kho-de Writing & Speaking bank
+        if (khoDeCatalog != null) {
+            for (WritingTask task : khoDeCatalog.writingTasks()) {
+                PracticeSearchResult candidate = new PracticeSearchResult(
+                        task.id(), task.title(), "Writing", task.prompt(), "/practice/writing", "WRITING_PROMPT", "Writing Prompt");
+                if (matches(candidate, tokens, normalized)
+                        && results.stream().noneMatch(r -> r.id().equalsIgnoreCase(candidate.id()))) {
+                    results.add(candidate);
+                }
+            }
+            for (SpeakingPrompt prompt : khoDeCatalog.speakingPrompts()) {
+                PracticeSearchResult candidate = new PracticeSearchResult(
+                        prompt.id(),
+                        "Speaking " + prompt.part(),
+                        "Speaking",
+                        prompt.prompt(),
+                        "/practice/speaking?part=" + prompt.part(),
+                        "SPEAKING_TOPIC",
+                        "Speaking 2026");
+                if (matches(candidate, tokens, normalized)
+                        && results.stream().noneMatch(r -> r.id().equalsIgnoreCase(candidate.id()))) {
+                    results.add(candidate);
+                }
             }
         }
 

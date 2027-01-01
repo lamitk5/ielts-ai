@@ -29,6 +29,7 @@ function LearnerResultShell({ result }) {
       <nav className="objective-result-actions" aria-label="Hành động sau kết quả">
         <Link className="button button-primary" to={`/practice/${skill}`}>Làm bài tương tự</Link>
         <Link className="button button-secondary" to="/tutor">Hỏi Én về bài này</Link>
+        <Link className="button button-ghost" to="/error-notebook">Xem sổ lỗi sai</Link>
         <Link className="button button-ghost" to="/practice/history">Xem lịch sử bài làm</Link>
       </nav>
     </div>

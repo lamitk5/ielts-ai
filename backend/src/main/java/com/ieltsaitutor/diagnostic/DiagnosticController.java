@@ -4,11 +4,14 @@ import com.ieltsaitutor.auth.AuthInterceptor;
 import com.ieltsaitutor.auth.AuthPrincipal;
 import com.ieltsaitutor.learning.intelligence.Skill;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -17,9 +20,39 @@ public class DiagnosticController {
     private final DiagnosticSessionService sessions;
     private final DiagnosticSubmissionService submissions;
     private final DiagnosticAggregationService aggregation;
+    private final QuickDiagnosticService quickDiagnostic;
 
-    public DiagnosticController(DiagnosticSessionService sessions, DiagnosticSubmissionService submissions, DiagnosticAggregationService aggregation) {
-        this.sessions = sessions; this.submissions = submissions; this.aggregation = aggregation;
+    @Autowired
+    public DiagnosticController(DiagnosticSessionService sessions, DiagnosticSubmissionService submissions,
+            DiagnosticAggregationService aggregation, QuickDiagnosticService quickDiagnostic) {
+        this.sessions = sessions;
+        this.submissions = submissions;
+        this.aggregation = aggregation;
+        this.quickDiagnostic = quickDiagnostic;
+    }
+
+    public DiagnosticController(DiagnosticSessionService sessions, DiagnosticSubmissionService submissions,
+            DiagnosticAggregationService aggregation) {
+        this(sessions, submissions, aggregation, new QuickDiagnosticService());
+    }
+
+    @GetMapping("/quick-test")
+    public QuickDiagnosticTestResponse quickTest(HttpServletRequest req) {
+        return quickDiagnostic.getQuickTest(principal(req).userId());
+    }
+
+    @GetMapping("/quick-test/latest")
+    public ResponseEntity<QuickDiagnosticResult> latestQuickTest(HttpServletRequest req) {
+        return quickDiagnostic.latestResult(principal(req).userId())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/quick-test/submit")
+    public QuickDiagnosticResult submitQuickTest(
+            @RequestBody(required = false) QuickDiagnosticSubmitRequest body,
+            HttpServletRequest req) {
+        return quickDiagnostic.submit(principal(req).userId(), body == null ? null : body.answers());
     }
 
     @GetMapping("/session") public DiagnosticSession session(HttpServletRequest req) { return sessions.start(principal(req).userId()); }
@@ -42,5 +75,6 @@ public class DiagnosticController {
     }
     public record FinishRequest(boolean complete) {}
     public record Message(String message) {}
+    public record QuickDiagnosticSubmitRequest(Map<String, String> answers) {}
     private AuthPrincipal principal(HttpServletRequest req) { Object value = req.getAttribute(AuthInterceptor.PRINCIPAL_ATTRIBUTE); if (value instanceof AuthPrincipal p) return p; throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Đăng nhập để tiếp tục."); }
 }

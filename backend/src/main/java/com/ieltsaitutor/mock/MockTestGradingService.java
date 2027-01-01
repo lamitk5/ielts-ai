@@ -80,7 +80,7 @@ public class MockTestGradingService {
                         hasFailed = true;
                     }
                 } catch (Exception ex) {
-                    statusMsg = "Không thể tải kết quả phần thi: " + ex.getMessage();
+                    statusMsg = "Không thể tải kết quả phần thi lúc này.";
                     hasFailed = true;
                 }
             } else if (localDraftStore != null) {

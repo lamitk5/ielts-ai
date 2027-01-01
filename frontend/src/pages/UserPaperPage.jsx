@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import GlassCard from '../components/common/GlassCard'
@@ -21,6 +21,14 @@ export default function UserPaperPage() {
   const [pending, setPending] = useState(false)
   const [paper, setPaper] = useState(null)
   const [saved, setSaved] = useState('')
+  const fileInputRef = useRef(null)
+
+  function handleClearImage() {
+    setImage(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -67,7 +75,7 @@ export default function UserPaperPage() {
           {needsLogin ? (
             <Link to="/login" className="button button-secondary button-sm">Đăng nhập ngay</Link>
           ) : null}
-          <Link to="/practice/exam" style={{ color: 'var(--gold-light, #e5c982)', fontSize: '0.9rem' }}>
+          <Link to="/practice/exam" className="button button-secondary button-sm">
             Về kho đề
           </Link>
         </div>
@@ -89,24 +97,81 @@ export default function UserPaperPage() {
           Dán bài đọc, hội thoại hoặc đề bài tiếng Anh (dòng đầu có thể làm tiêu đề). Nội dung không phải đề sẽ bị từ chối ngay; đề hợp lệ có thể lưu vào kho chung.
         </p>
       </div>
-      <GlassCard>
+      <GlassCard className="user-paper-form-card" style={{ padding: 'clamp(1.15rem, 2.5vw, 1.5rem)' }}>
         <form className="skill-exam-question" onSubmit={submit}>
-          <div className="user-paper-toolbar" style={{ justifyContent: 'space-between' }}>
+          <div className="user-paper-toolbar" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
             <label htmlFor="user-paper-skill" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span>Kỹ năng</span>
-              <select id="user-paper-skill" value={skill} onChange={(event) => setSkill(event.target.value)}>
+              <select
+                id="user-paper-skill"
+                className="kho-de-select"
+                value={skill}
+                onChange={(event) => setSkill(event.target.value)}
+                style={{
+                  padding: '0.5rem 0.75rem',
+                  borderRadius: '0.6rem',
+                  border: '1px solid var(--border, rgba(229, 201, 130, 0.35))',
+                  background: 'var(--surface-raised, #17253d)',
+                  color: 'var(--text, #f5f7fa)',
+                }}
+              >
                 {SKILLS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <label htmlFor="user-paper-image" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
-              <span>Hoặc ảnh PNG/JPEG/WEBP</span>
+            <div className="user-paper-file-picker" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.6rem' }}>
               <input
+                ref={fileInputRef}
                 id="user-paper-image"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
                 onChange={(event) => setImage(event.target.files?.[0] ?? null)}
               />
-            </label>
+              <label
+                htmlFor="user-paper-image"
+                className="button button-secondary button-sm"
+                style={{
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  border: '1px dashed var(--border-strong, rgba(229, 201, 130, 0.55))',
+                  background: 'var(--surface-raised, rgba(23, 37, 61, 0.72))',
+                }}
+              >
+                <span>Chọn ảnh đề bài (PNG/JPEG/WEBP)</span>
+              </label>
+              {image ? (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <span
+                    className="status-pill"
+                    style={{
+                      padding: '0.28rem 0.65rem',
+                      borderRadius: '999px',
+                      border: '1px solid var(--border, rgba(229, 201, 130, 0.35))',
+                      background: 'var(--surface-raised, #17253d)',
+                      color: 'var(--gold-light, #e5c982)',
+                      fontSize: '0.84rem',
+                      maxWidth: '220px',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                    title={image.name}
+                  >
+                    {image.name}
+                  </span>
+                  <button
+                    type="button"
+                    className="button button-secondary button-sm"
+                    onClick={handleClearImage}
+                    aria-label="Xóa ảnh đã chọn"
+                  >
+                    Xóa ảnh
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </div>
           <label htmlFor="user-paper-text">Bài viết hoặc hội thoại</label>
           <textarea
@@ -115,11 +180,18 @@ export default function UserPaperPage() {
             value={sourceText}
             onChange={(event) => setSourceText(event.target.value)}
             placeholder="Dán đoạn tiếng Anh bạn muốn biến thành đề (dòng đầu có thể là tiêu đề)..."
+            style={{
+              border: '1px solid var(--border, rgba(207, 174, 103, 0.35))',
+              background: 'var(--surface-raised, rgba(23, 37, 61, 0.65))',
+              color: 'var(--text, #f5f7fa)',
+              borderRadius: '0.75rem',
+              padding: '0.75rem 0.9rem',
+            }}
           />
           {error ? <p role="alert" className="user-paper-alert">{error}</p> : null}
           <div className="user-paper-toolbar">
             <Button type="submit" disabled={pending}>{pending ? 'Đang sinh đề...' : 'Sinh đề và chấm'}</Button>
-            <Link to="/practice/exam" style={{ color: 'var(--gold-light, #e5c982)', fontSize: '0.92rem' }}>
+            <Link to="/practice/exam" className="button button-secondary button-sm">
               Về kho đề có sẵn
             </Link>
           </div>

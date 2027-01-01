@@ -19,9 +19,6 @@ describe('Academic Luxury 2.0 route and product regression matrix', () => {
   test.each([
     ['/','Bứt phá Band điểm IELTS cùng Én Độc quyền'],
     ['/assessment', 'Đánh giá năng lực IELTS'],
-    ['/practice/reading', 'Reading'],
-    ['/practice/listening', 'Listening'],
-    ['/practice/writing', 'Writing'],
     ['/practice/speaking', 'Speaking'],
     ['/login', 'Đăng nhập'],
     ['/practice/unknown', 'Practice area unavailable'],
@@ -31,6 +28,19 @@ describe('Academic Luxury 2.0 route and product regression matrix', () => {
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: new RegExp(heading, 'i') })).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+  })
+
+  test.each([
+    ['/practice/reading', 'Reading'],
+    ['/practice/listening', 'Listening'],
+    ['/practice/writing', 'Writing'],
+  ])('opens %s as its own exam room', (route, heading) => {
+    renderApp(route)
+
+    expect(screen.getByRole('main')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: new RegExp(heading, 'i') })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Thoát phòng thi' })).toHaveAttribute('href', '/practice')
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
   })
 
   test('keeps the guest homepage truthful and exposes the assessment path', () => {

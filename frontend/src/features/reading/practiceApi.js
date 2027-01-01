@@ -1,14 +1,20 @@
-export async function fetchPracticeSet(skill) {
+export async function fetchPracticeSets(skill) {
   const response = await fetch(`/api/practice/${skill}/sets`)
   if (!response.ok) throw new Error('Không thể tải bộ đề luyện tập.')
   const sets = await response.json()
-  const practiceSet = sets[0]
-  if (!practiceSet) return undefined
-  return {
+  if (!Array.isArray(sets)) return []
+  return sets.map((practiceSet) => ({
     ...practiceSet,
     name: practiceSet.name ?? practiceSet.skill,
     setId: practiceSet.setId ?? practiceSet.id,
-  }
+    audioUrl: practiceSet.audioUrl ?? null,
+    attachments: Array.isArray(practiceSet.attachments) ? practiceSet.attachments : [],
+  }))
+}
+
+export async function fetchPracticeSet(skill) {
+  const sets = await fetchPracticeSets(skill)
+  return sets[0]
 }
 
 export async function submitPracticeAttempt(skill, setId, answers) {

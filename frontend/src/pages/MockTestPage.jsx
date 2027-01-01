@@ -1,12 +1,19 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import MockTestShell from '../components/mock/MockTestShell'
 import MockTestResult from '../components/mock/MockTestResult'
-import GlassCard from '../components/common/GlassCard'
-import Button from '../components/common/Button'
-import ExamHall from '../components/exam-hall/ExamHall'
+import MockBottomNavigator from '../components/mock/MockBottomNavigator'
+import MockTestBriefing from '../components/mock/MockTestBriefing'
+import MockReviewDialog from '../components/mock/MockReviewDialog'
+import MockSectionTransition from '../components/mock/MockSectionTransition'
 import SpeakingStudio from '../components/speaking/SpeakingStudio'
-import { SAMPLE_LISTENING, SAMPLE_READING, SAMPLE_SPEAKING } from '../features/exam-hall/examHallContract'
+import {
+  ESTIMATE_DISCLAIMER,
+  SAMPLE_LISTENING,
+  SAMPLE_READING,
+  SAMPLE_SPEAKING,
+  SAMPLE_WRITING_PROMPT,
+} from '../features/exam-hall/examHallContract'
 import { scoreSamplePractice } from '../services/researchApi'
 import {
   startOrResumeMockSession,
@@ -15,6 +22,68 @@ import {
   autosaveMockSectionDraft,
   getMockTestResult,
 } from '../services/mockTestApi'
+import '../styles/mock-test.css'
+
+const SKILL_TITLES = {
+  LISTENING: 'IELTS Listening Section',
+  READING: 'IELTS Reading Section',
+  WRITING: 'IELTS Writing Section',
+  SPEAKING: 'IELTS Speaking Section',
+}
+
+const SKILL_VN = {
+  LISTENING: 'Listening (Nghe)',
+  READING: 'Reading (Đọc)',
+  WRITING: 'Writing (Viết)',
+  SPEAKING: 'Speaking (Nói)',
+}
+
+const WRITING_CHECKLIST = [
+  'Phân tích đủ hai quan điểm trong đề bài',
+  'Mở bài nêu rõ quan điểm cá nhân (Thesis)',
+  'Hai đoạn thân bài có luận điểm và ví dụ cụ thể',
+  'Kiểm tra ngữ pháp, chính tả và đạt tối thiểu 250 từ',
+]
+
+function canUseSpeech() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.speechSynthesis?.speak === 'function' &&
+    typeof window.SpeechSynthesisUtterance === 'function'
+  )
+}
+
+function renderParagraphWithHighlights(text, highlights, onRemove) {
+  if (!highlights || highlights.length === 0) return text
+  const parts = []
+  let remaining = text
+  let keyCounter = 0
+
+  highlights.forEach((snippet) => {
+    const idx = remaining.indexOf(snippet)
+    if (idx === -1) return
+    if (idx > 0) {
+      parts.push(<React.Fragment key={`t-${keyCounter++}`}>{remaining.slice(0, idx)}</React.Fragment>)
+    }
+    parts.push(
+      <mark
+        key={`h-${keyCounter++}`}
+        className="mock-highlight-mark"
+        title="Bấm để bỏ đánh dấu"
+        onClick={() => onRemove(snippet)}
+      >
+        {snippet}
+      </mark>
+    )
+    remaining = remaining.slice(idx + snippet.length)
+  })
+
+  if (remaining) {
+    parts.push(<React.Fragment key={`t-${keyCounter++}`}>{remaining}</React.Fragment>)
+  }
+
+  return parts.length > 0 ? parts : text
+}
 
 export default function MockTestPage() {
   const { sessionId: routeSessionId } = useParams()
@@ -23,20 +92,57 @@ export default function MockTestPage() {
 
   const [session, setSession] = useState(null)
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0)
-  const [answers, setAnswers] = useState({})
+  const [answersBySection, setAnswersBySection] = useState({})
+  const [flaggedBySection, setFlaggedBySection] = useState({})
+  const [activeQuestionIndex, setActiveQuestionIndex] = useState(0)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
   const [result, setResult] = useState(null)
   const [isLoading, setIsLoading] = useState(true)
   const [generalError, setGeneralError] = useState(null)
+  const [reloadTick, setReloadTick] = useState(0)
+
   const [practiceScore, setPracticeScore] = useState(null)
   const [practiceScoreError, setPracticeScoreError] = useState(null)
+
+  // Exam room UX state
+  const [textScale, setTextScale] = useState(1)
+  const [leftRatio, setLeftRatio] = useState(52)
+  const [mobileTab, setMobileTab] = useState('prompt')
+  const [showBriefingModal, setShowBriefingModal] = useState(false)
+  const [briefingDismissed, setBriefingDismissed] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [pendingTransition, setPendingTransition] = useState(null)
+
+  // Skill-specific tools
+  const [showTranscript, setShowTranscript] = useState(false)
+  const [audioRate, setAudioRate] = useState(1)
+  const [isSpeakingAudio, setIsSpeakingAudio] = useState(false)
+  const [highlightMode, setHighlightMode] = useState(false)
+  const [highlightsByPara, setHighlightsByPara] = useState({})
+  const [writingChecks, setWritingChecks] = useState({})
 
   const revisionRef = useRef(0)
   const answersRef = useRef({})
   const sectionIndexRef = useRef(0)
+  const splitContainerRef = useRef(null)
+  const draggingRef = useRef(false)
+  const questionRefs = useRef({})
+
+  const answers = useMemo(
+    () => answersBySection[currentSectionIndex] || {},
+    [answersBySection, currentSectionIndex]
+  )
+  const flaggedMap = useMemo(
+    () => flaggedBySection[currentSectionIndex] || {},
+    [flaggedBySection, currentSectionIndex]
+  )
+
   answersRef.current = answers
   sectionIndexRef.current = currentSectionIndex
+
+  const mockTestIdParam = searchParams.get('mockTestId') || undefined
+  const wantBriefingParam = searchParams.get('briefing') === '1'
 
   // Load or start session
   useEffect(() => {
@@ -50,7 +156,7 @@ export default function MockTestPage() {
         if (routeSessionId) {
           sess = await getMockSession(routeSessionId)
         } else {
-          sess = await startOrResumeMockSession({ mockTestId: searchParams.get('mockTestId') || undefined })
+          sess = await startOrResumeMockSession({ mockTestId: mockTestIdParam })
         }
 
         if (!isMounted) return
@@ -63,7 +169,7 @@ export default function MockTestPage() {
         }
       } catch (err) {
         if (!isMounted) return
-        setGeneralError(err.message || 'Không thể tải phiên thi thử.')
+        setGeneralError(err?.message || 'Không thể kết nối máy chủ phòng thi thử.')
       } finally {
         if (isMounted) setIsLoading(false)
       }
@@ -73,7 +179,17 @@ export default function MockTestPage() {
     return () => {
       isMounted = false
     }
-  }, [routeSessionId, searchParams])
+  }, [routeSessionId, mockTestIdParam, reloadTick])
+
+  // Stop speech synthesis on section switch or unmount
+  useEffect(() => {
+    setIsSpeakingAudio(false)
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.speechSynthesis?.cancel()
+      }
+    }
+  }, [currentSectionIndex])
 
   // Debounced Autosave
   const triggerAutosave = useCallback(async () => {
@@ -89,18 +205,34 @@ export default function MockTestPage() {
       })
       revisionRef.current = nextRev
     } catch (err) {
-      setSaveError(err.message || 'Lỗi lưu bản nháp')
+      setSaveError(err?.message || 'Lỗi lưu bản nháp')
     } finally {
       setIsSaving(false)
     }
   }, [session, currentSectionIndex])
 
-  const handleAnswerChange = (questionKey, value) => {
-    setAnswers((prev) => {
-      const next = { ...prev, [questionKey]: value }
-      return next
+  const handleAnswerChange = useCallback((questionKey, value) => {
+    setAnswersBySection((prev) => ({
+      ...prev,
+      [sectionIndexRef.current]: {
+        ...(prev[sectionIndexRef.current] || {}),
+        [questionKey]: value,
+      },
+    }))
+  }, [])
+
+  const toggleFlag = useCallback((questionKey) => {
+    setFlaggedBySection((prev) => {
+      const secFlags = prev[sectionIndexRef.current] || {}
+      return {
+        ...prev,
+        [sectionIndexRef.current]: {
+          ...secFlags,
+          [questionKey]: !secFlags[questionKey],
+        },
+      }
     })
-  }
+  }, [])
 
   // Trigger autosave when answers change
   useEffect(() => {
@@ -113,26 +245,49 @@ export default function MockTestPage() {
   useEffect(() => {
     setPracticeScore(null)
     setPracticeScoreError(null)
+    setActiveQuestionIndex(0)
+    setMobileTab('prompt')
+    setReviewOpen(false)
   }, [currentSectionIndex])
 
-  const selectSection = (index) => {
+  // Desktop split divider drag handler
+  useEffect(() => {
+    function handlePointerMove(event) {
+      if (!draggingRef.current || !splitContainerRef.current) return
+      const rect = splitContainerRef.current.getBoundingClientRect()
+      if (rect.width <= 0) return
+      const pct = ((event.clientX - rect.left) / rect.width) * 100
+      setLeftRatio(Math.min(66, Math.max(34, Math.round(pct))))
+    }
+    function handlePointerUp() {
+      draggingRef.current = false
+    }
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', handlePointerUp)
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+    }
+  }, [])
+
+  const selectSection = useCallback((index) => {
     setCurrentSectionIndex(index)
-    setAnswers({})
+    setPendingTransition(null)
     setPracticeScore(null)
     setPracticeScoreError(null)
-  }
+  }, [])
 
   const handleScorePractice = async (skillName) => {
     const sectionAtRequest = sectionIndexRef.current
     setPracticeScoreError(null)
     try {
-      const result = await scoreSamplePractice(skillName, answersRef.current)
+      const scored = await scoreSamplePractice(skillName, answersRef.current)
       if (sectionIndexRef.current !== sectionAtRequest) return
-      setPracticeScore(result)
+      setPracticeScore(scored)
     } catch (err) {
       if (sectionIndexRef.current !== sectionAtRequest) return
       setPracticeScore(null)
-      setPracticeScoreError(err.message || 'Không chấm được phần luyện tập.')
+      setPracticeScoreError(err?.message || 'Không chấm được phần luyện tập.')
     }
   }
 
@@ -142,7 +297,7 @@ export default function MockTestPage() {
       const updated = await executeMockCommand(session.id, 'PAUSE')
       setSession(updated)
     } catch (err) {
-      setGeneralError(err.message)
+      setGeneralError(err?.message || 'Không thể tạm dừng bài thi.')
     }
   }
 
@@ -152,7 +307,7 @@ export default function MockTestPage() {
       const updated = await executeMockCommand(session.id, 'RESUME')
       setSession(updated)
     } catch (err) {
-      setGeneralError(err.message)
+      setGeneralError(err?.message || 'Không thể tiếp tục bài thi.')
     }
   }
 
@@ -160,14 +315,28 @@ export default function MockTestPage() {
     if (!session) return
     try {
       await triggerAutosave()
-      await executeMockCommand(session.id, 'NEXT_SECTION')
+      const updated = await executeMockCommand(session.id, 'NEXT_SECTION')
       const nextIndex = currentSectionIndex + 1
       if (session.sections && nextIndex < session.sections.length) {
+        setSession((prev) => {
+          const base = updated && Array.isArray(updated.sections) ? updated : prev
+          if (!base?.sections) return base
+          return {
+            ...base,
+            currentSectionIndex: nextIndex,
+            sections: base.sections.map((sec, idx) => {
+              if (idx === currentSectionIndex) return { ...sec, status: 'COMPLETED' }
+              if (idx === nextIndex && sec.status === 'NOT_STARTED') return { ...sec, status: 'IN_PROGRESS' }
+              return sec
+            }),
+          }
+        })
         setCurrentSectionIndex(nextIndex)
-        setAnswers({})
+        setPendingTransition(null)
+        setReviewOpen(false)
       }
     } catch (err) {
-      setGeneralError(err.message)
+      setGeneralError(err?.message || 'Không thể chuyển sang phần thi tiếp theo.')
     }
   }
 
@@ -177,77 +346,398 @@ export default function MockTestPage() {
       await triggerAutosave()
       const updated = await executeMockCommand(session.id, 'SUBMIT')
       setSession(updated)
+      setReviewOpen(false)
+      setPendingTransition(null)
       const res = await getMockTestResult(session.id)
       setResult(res)
     } catch (err) {
-      setGeneralError(err.message)
+      setGeneralError(err?.message || 'Không thể nộp bài thi thử.')
     }
   }
 
   const handleRetake = async () => {
     try {
-      const newSess = await startOrResumeMockSession()
+      const newSess = await startOrResumeMockSession({ mockTestId: mockTestIdParam })
       setSession(newSess)
       setResult(null)
       setCurrentSectionIndex(0)
-      setAnswers({})
+      setAnswersBySection({})
+      setFlaggedBySection({})
+      setPendingTransition(null)
       navigate(`/practice/mock-test/${newSess.id}`)
     } catch (err) {
-      setGeneralError(err.message)
+      setGeneralError(err?.message || 'Không thể tạo phiên thi thử mới.')
     }
   }
 
+  const currentSection = session?.sections?.[currentSectionIndex]
+  const skill = (currentSection?.skill || 'LISTENING').toUpperCase()
+  const totalSections = session?.sections?.length || 4
+  const isLastSection = currentSectionIndex >= totalSections - 1
+
+  const essayText = answers.essay || ''
+  const essayWords = essayText.trim().split(/\s+/).filter(Boolean).length
+  const essayParagraphs = essayText.trim()
+    ? essayText.trim().split(/\n\s*\n/).filter(Boolean).length
+    : 0
+  const transcriptText = answers.transcript || ''
+
+  // Build normalized question/task items for Bottom Navigator & Review Dialog
+  const navItems = useMemo(() => {
+    if (skill === 'LISTENING') {
+      return SAMPLE_LISTENING.questions.map((q, idx) => ({
+        id: q.id,
+        index: idx,
+        label: String(idx + 1),
+        ariaLabel: `Câu ${idx + 1}`,
+        answered: Boolean((answers[q.id] || '').trim()),
+        flagged: Boolean(flaggedMap[q.id]),
+        inputId: `listening-${q.id}`,
+      }))
+    }
+    if (skill === 'READING') {
+      return SAMPLE_READING.questions.map((q, idx) => ({
+        id: q.id,
+        index: idx,
+        label: String(idx + 1),
+        ariaLabel: `Câu ${idx + 1}`,
+        answered: Boolean((answers[q.id] || '').trim()),
+        flagged: Boolean(flaggedMap[q.id]),
+        inputId: `reading-${q.id}`,
+      }))
+    }
+    if (skill === 'WRITING') {
+      return [
+        {
+          id: 'essay',
+          index: 0,
+          label: 'Task 2',
+          ariaLabel: 'Writing Task 2',
+          answered: essayWords > 0,
+          flagged: Boolean(flaggedMap.essay),
+          inputId: 'mock-writing-editor',
+        },
+      ]
+    }
+    return [
+      {
+        id: 'transcript',
+        index: 0,
+        label: 'Part 2',
+        ariaLabel: 'Speaking Part 2',
+        answered: Boolean(transcriptText.trim()),
+        flagged: Boolean(flaggedMap.transcript),
+        inputId: 'mock-speaking-transcript',
+      },
+    ]
+  }, [skill, answers, flaggedMap, essayWords, transcriptText])
+
+  const answeredCount = navItems.filter((item) => item.answered).length
+  const answeredSummary =
+    skill === 'WRITING'
+      ? `${essayWords} / 250 từ`
+      : `Đã trả lời ${answeredCount}/${navItems.length}`
+
+  const jumpToQuestion = useCallback((idx, item) => {
+    setActiveQuestionIndex(idx)
+    setMobileTab('questions')
+    setReviewOpen(false)
+    requestAnimationFrame(() => {
+      const cardEl = questionRefs.current[item?.id]
+      if (cardEl && typeof cardEl.scrollIntoView === 'function') {
+        cardEl.scrollIntoView({ behavior: 'auto', block: 'nearest' })
+      }
+      if (item?.inputId) {
+        const inputEl = document.getElementById(item.inputId)
+        if (inputEl && typeof inputEl.focus === 'function') {
+          inputEl.focus({ preventScroll: true })
+        }
+      }
+    })
+  }, [])
+
+  // Keyboard shortcuts: [ prev question, ] next question (outside inputs)
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (reviewOpen || showBriefingModal || pendingTransition) return
+      const tag = (event.target?.tagName || '').toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target?.isContentEditable) {
+        return
+      }
+      if (event.key === '[' && activeQuestionIndex > 0) {
+        event.preventDefault()
+        const prevIdx = activeQuestionIndex - 1
+        jumpToQuestion(prevIdx, navItems[prevIdx])
+      } else if (event.key === ']' && activeQuestionIndex < navItems.length - 1) {
+        event.preventDefault()
+        const nextIdx = activeQuestionIndex + 1
+        jumpToQuestion(nextIdx, navItems[nextIdx])
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeQuestionIndex, navItems, jumpToQuestion, reviewOpen, showBriefingModal, pendingTransition])
+
+  // Audio playback helpers
+  const speechAvailable = canUseSpeech()
+
+  const handlePlayListeningAudio = () => {
+    if (!speechAvailable) return
+    const synth = window.speechSynthesis
+    if (isSpeakingAudio) {
+      synth.cancel()
+      setIsSpeakingAudio(false)
+      return
+    }
+    synth.cancel()
+    const utterance = new window.SpeechSynthesisUtterance(SAMPLE_LISTENING.script.join(' '))
+    utterance.lang = 'en-GB'
+    utterance.rate = audioRate
+    utterance.onend = () => setIsSpeakingAudio(false)
+    utterance.onerror = () => setIsSpeakingAudio(false)
+    setIsSpeakingAudio(true)
+    synth.speak(utterance)
+  }
+
+  const handlePlayExaminerGreeting = () => {
+    if (!speechAvailable) return
+    const synth = window.speechSynthesis
+    synth.cancel()
+    const utterance = new window.SpeechSynthesisUtterance(
+      'Good afternoon. Welcome to your IELTS Speaking Part 2 interview. You have one minute to prepare and two minutes to speak.'
+    )
+    utterance.lang = 'en-GB'
+    synth.speak(utterance)
+  }
+
+  // Reading highlight handler
+  const handlePassageMouseUp = (paraIndex) => {
+    if (!highlightMode || typeof window === 'undefined') return
+    const selection = window.getSelection?.()
+    const selectedText = selection?.toString().trim()
+    if (!selectedText || selectedText.length < 2) return
+    const paraText = SAMPLE_READING.paragraphs[paraIndex] || ''
+    if (!paraText.includes(selectedText)) return
+    setHighlightsByPara((prev) => {
+      const existing = prev[paraIndex] || []
+      if (existing.includes(selectedText)) return prev
+      return { ...prev, [paraIndex]: [...existing, selectedText] }
+    })
+    selection?.removeAllRanges?.()
+  }
+
+  const removeHighlight = (paraIndex, snippet) => {
+    setHighlightsByPara((prev) => ({
+      ...prev,
+      [paraIndex]: (prev[paraIndex] || []).filter((item) => item !== snippet),
+    }))
+  }
+
+  const totalHighlights = Object.values(highlightsByPara).reduce((sum, list) => sum + list.length, 0)
+
+  // Loading state
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--background,#060b16)] p-4">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-[var(--gold,#cfae67)] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="font-serif text-[var(--text-secondary,#b7c0cf)]">Đang kết nối phòng thi ảo...</p>
+      <div className="mock-exam-root">
+        <div className="mock-scroll-screen">
+          <div className="mock-state-center">
+            <div className="mock-paper" style={{ padding: '2rem', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem', maxWidth: '400px', width: '100%' }}>
+              <div className="mock-spinner" aria-hidden="true" />
+              <p className="mock-heading" style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>
+                Đang kết nối phòng thi ảo...
+              </p>
+              <p className="mock-muted" style={{ margin: 0, fontSize: '0.84rem' }}>
+                Đang đồng bộ phiên thi thử và cấu hình 4 kỹ năng IELTS.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     )
   }
 
+  // Graceful backend-unavailable / auth error state (never blank)
   if (generalError && !session) {
     const needsLogin = /đăng nhập|401|unauthorized/i.test(generalError)
+    const isNetworkIssue = /fetch|network|kết nối|502|503|504|failed/i.test(generalError)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--background,#060b16)] p-4">
-        <GlassCard className="p-8 max-w-md w-full text-center space-y-4 border-red-500/40 bg-[var(--surface,#0c1424)]">
-          <h2 className="font-serif text-xl font-bold text-red-400">
-            {needsLogin ? 'Cần đăng nhập để bắt đầu thi thử' : 'Không thể bắt đầu bài thi'}
-          </h2>
-          <p className="text-sm text-[var(--text-secondary,#b7c0cf)]">{generalError}</p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            {needsLogin ? (
-              <Button variant="primary" onClick={() => navigate('/login')}>
-                Đăng nhập ngay
-              </Button>
-            ) : null}
-            <Button variant={needsLogin ? 'secondary' : 'primary'} onClick={() => navigate('/practice')}>
-              Quay lại danh mục
-            </Button>
+      <div className="mock-exam-root">
+        <div className="mock-scroll-screen">
+          <div className="mock-state-center">
+            <div
+              className="mock-paper"
+              role="alert"
+              style={{
+                padding: 'clamp(1.5rem, 3vw, 2.25rem)',
+                maxWidth: '520px',
+                width: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1rem',
+              }}
+            >
+              <div>
+                <span className="mock-eyebrow">Phòng thi thử toàn bài IELTS</span>
+                <h2
+                  className="mock-heading"
+                  style={{
+                    margin: '0.25rem 0 0',
+                    fontSize: '1.45rem',
+                    fontWeight: 700,
+                    color: 'var(--exam-danger)',
+                  }}
+                >
+                  {needsLogin ? 'Cần đăng nhập để bắt đầu thi thử' : 'Không thể bắt đầu bài thi'}
+                </h2>
+              </div>
+
+              <div className="mock-instruction-box">
+                <p style={{ fontWeight: 500 }}>{generalError}</p>
+                {isNetworkIssue && (
+                  <p className="mock-muted" style={{ marginTop: '0.35rem', fontSize: '0.82rem' }}>
+                    Máy chủ phòng thi thử hiện tạm thời gián đoạn. Bạn có thể bấm Thử lại hoặc luyện trực tiếp trong Phòng thi từng kỹ năng.
+                  </p>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', justifyContent: 'flex-end', paddingTop: '0.25rem' }}>
+                <button
+                  type="button"
+                  className="mock-btn mock-btn-primary"
+                  onClick={() => setReloadTick((tick) => tick + 1)}
+                >
+                  Thử lại
+                </button>
+                {needsLogin && (
+                  <button
+                    type="button"
+                    className="mock-btn mock-btn-secondary"
+                    onClick={() => navigate('/login')}
+                  >
+                    Đăng nhập ngay
+                  </button>
+                )}
+                <Link to="/practice/exam" className="mock-btn mock-btn-secondary">
+                  Thi từng kỹ năng
+                </Link>
+                <button
+                  type="button"
+                  className="mock-btn mock-btn-ghost"
+                  onClick={() => navigate('/practice')}
+                >
+                  Quay lại danh mục
+                </button>
+              </div>
+            </div>
           </div>
-        </GlassCard>
+        </div>
       </div>
     )
   }
 
+  // Final result screen
   if (result) {
     return (
-      <div className="min-h-screen bg-[var(--background,#060b16)] py-8">
-        <MockTestResult
-          result={result}
-          onRetake={handleRetake}
-          onNavigateCatalog={() => navigate('/practice')}
-          onReviewSection={(subId) => navigate(`/practice/results/${subId}`)}
-        />
-      </div>
+      <MockTestResult
+        result={result}
+        onRetake={handleRetake}
+        onNavigateCatalog={() => navigate('/practice')}
+        onReviewSection={(subId) => navigate(`/practice/results/${subId}`)}
+      />
     )
   }
 
-  const currentSection = session?.sections?.[currentSectionIndex]
-  const skill = (currentSection?.skill || 'READING').toUpperCase()
-  const essayWords = (answers['essay'] || '').trim().split(/\s+/).filter(Boolean).length
+  // Pre-start briefing screen if session is explicitly not started yet OR ?briefing=1
+  const shouldShowInitialBriefing =
+    !briefingDismissed &&
+    (wantBriefingParam ||
+      session?.status === 'NOT_STARTED' ||
+      session?.status === 'CREATED' ||
+      session?.status === 'READY')
+
+  if (shouldShowInitialBriefing) {
+    return (
+      <MockTestBriefing
+        session={session}
+        onStart={() => setBriefingDismissed(true)}
+        onExit={() => navigate('/mock-tests')}
+      />
+    )
+  }
+
+  // Clean transition screen between sections (after review dialog confirmation)
+  if (pendingTransition) {
+    const nextIdx = pendingTransition.nextIndex
+    const nextSection = session?.sections?.[nextIdx]
+    return (
+      <MockSectionTransition
+        completedLabel={SKILL_VN[skill] || skill}
+        nextSection={nextSection}
+        nextIndex={nextIdx}
+        totalSections={totalSections}
+        onBack={() => setPendingTransition(null)}
+        onContinue={handleNextSection}
+      />
+    )
+  }
+
+  const promptTabLabel =
+    skill === 'LISTENING'
+      ? 'Băng nghe & Hướng dẫn'
+      : skill === 'READING'
+      ? 'Đề bài'
+      : skill === 'WRITING'
+      ? 'Đề bài'
+      : 'Thẻ chủ đề'
+
+  const answerTabLabel =
+    skill === 'WRITING'
+      ? 'Bài viết'
+      : skill === 'SPEAKING'
+      ? 'Ghi âm & Ghi chú'
+      : `Câu hỏi (${answeredCount}/${navItems.length})`
+
+  const partLabel =
+    skill === 'LISTENING'
+      ? 'Part 1'
+      : skill === 'READING'
+      ? 'Passage 1'
+      : skill === 'WRITING'
+      ? 'Writing'
+      : 'Speaking'
+
+  const handleReviewConfirm = () => {
+    setReviewOpen(false)
+    if (isLastSection) {
+      handleSubmitTest()
+    } else {
+      setPendingTransition({ nextIndex: currentSectionIndex + 1 })
+    }
+  }
+
+  const bottomNavigator = (
+    <MockBottomNavigator
+      partLabel={partLabel}
+      items={navItems}
+      activeIndex={activeQuestionIndex}
+      onSelectItem={jumpToQuestion}
+      onPrev={() => {
+        if (activeQuestionIndex > 0) {
+          const prevIdx = activeQuestionIndex - 1
+          jumpToQuestion(prevIdx, navItems[prevIdx])
+        }
+      }}
+      onNext={() => {
+        if (activeQuestionIndex < navItems.length - 1) {
+          const nextIdx = activeQuestionIndex + 1
+          jumpToQuestion(nextIdx, navItems[nextIdx])
+        }
+      }}
+      onOpenReview={() => setReviewOpen(true)}
+      isLastSection={isLastSection}
+      disabled={session?.status === 'PAUSED'}
+    />
+  )
 
   return (
     <MockTestShell
@@ -258,273 +748,671 @@ export default function MockTestPage() {
       onResume={handleResume}
       onNextSection={handleNextSection}
       onSubmitTest={handleSubmitTest}
+      onOpenBriefing={() => setShowBriefingModal(true)}
+      onExit={() => navigate('/mock-tests')}
       isSaving={isSaving}
       saveError={saveError}
+      textScale={textScale}
+      onChangeTextScale={setTextScale}
+      answeredSummary={answeredSummary}
+      bottomBar={bottomNavigator}
     >
-      <div className="space-y-6">
-        {generalError && (
-          <div className="p-3.5 bg-red-500/15 border border-red-500/40 rounded-xl text-sm text-red-300">
-            {generalError}
-          </div>
-        )}
+      {generalError && (
+        <div className="mock-inline-error" role="alert">
+          <span>{generalError}</span>
+          <button
+            type="button"
+            className="mock-tool-btn"
+            onClick={() => setGeneralError(null)}
+            aria-label="Đóng thông báo lỗi"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
 
-        {/* Dedicated Virtual Exam Hall Wrapper */}
-        <p className="text-sm">
-          <Link to="/practice/exam">Chỉ thi một kỹ năng</Link>
-        </p>
-        <ExamHall
-          skill={skill}
-          sectionIndex={currentSectionIndex}
-          sectionCount={session?.sections?.length || 4}
-          onSelectStation={selectSection}
+      {/* Mobile / Tablet (< 1024px) Tabs */}
+      <div className="mock-mobile-tabs" role="tablist" aria-label="Chuyển đổi khung đề bài và câu hỏi">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'prompt'}
+          className={`mock-mobile-tab ${mobileTab === 'prompt' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('prompt')}
         >
-          {/* Active Room Workspace */}
-          <div className="bg-[var(--surface,#0c1424)] border border-[rgba(229,201,130,0.2)] rounded-2xl p-5 sm:p-6 shadow-xl min-h-[500px] flex flex-col justify-between text-[var(--text,#f5f7fa)]">
-            <div>
-              {/* Room Top Header Bar */}
-              <div className="flex items-center justify-between border-b border-[var(--border,rgba(229,201,130,0.18))] pb-4 mb-6 flex-wrap gap-2">
+          {promptTabLabel}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'questions'}
+          className={`mock-mobile-tab ${mobileTab === 'questions' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('questions')}
+        >
+          {answerTabLabel}
+        </button>
+      </div>
+
+      {/* Main Two-Pane Exam Desk */}
+      <div
+        ref={splitContainerRef}
+        className="mock-split-grid"
+        style={{ '--mock-left-ratio': `${leftRatio}%` }}
+      >
+        {/* LEFT PANE: Source / Audio / Reading Passage / Writing Prompt / Speaking Cue Card */}
+        <section
+          aria-label={promptTabLabel}
+          className={`mock-pane mock-pane-left ${mobileTab !== 'prompt' ? 'is-mobile-hidden' : ''}`}
+        >
+          {/* LISTENING LEFT PANE */}
+          {skill === 'LISTENING' && (
+            <>
+              <div className="mock-pane-head">
                 <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold,#cfae67)]">
-                    Phần {currentSectionIndex + 1} / {session?.sections?.length || 4}
-                  </span>
-                  <h2 className="font-serif text-2xl font-bold text-[var(--text,#f5f7fa)] mt-0.5">
-                    {skill === 'LISTENING' && 'IELTS Listening Section'}
-                    {skill === 'READING' && 'IELTS Reading Section'}
-                    {skill === 'WRITING' && 'IELTS Writing Section'}
-                    {skill === 'SPEAKING' && 'IELTS Speaking Section'}
-                  </h2>
+                  <span className="mock-eyebrow">Listening Part 1 · Audio Lab</span>
+                  <h3 className="mock-pane-title" lang="en">{SAMPLE_LISTENING.title}</h3>
                 </div>
-                <div className="text-right text-xs text-[var(--text-muted,#929cad)]">
-                  <span>Thời lượng phần thi: </span>
-                  <span className="font-semibold text-[var(--gold-light,#e5c982)]">
-                    {Math.floor((currentSection?.timeLimitSeconds || 1800) / 60)} phút
-                  </span>
-                </div>
+                <span className="mock-ai-pill">
+                  {Math.floor((currentSection?.timeLimitSeconds || 1800) / 60)} phút
+                </span>
               </div>
 
-              {/* ROOM 1: LISTENING QUESTIONS WORKSPACE */}
-              {skill === 'LISTENING' && (
-                <div className="space-y-5">
-                  <div className="p-4 bg-[var(--surface-alt,#101b30)] border border-[rgba(229,201,130,0.18)] rounded-xl flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[rgba(207,174,103,0.15)] text-[var(--gold-light,#e5c982)] flex items-center justify-center shrink-0 border border-[rgba(229,201,130,0.3)]">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-sm text-[var(--text,#f5f7fa)]">Phiếu trả lời bài thi Nghe (Listening Answer Sheet)</h4>
-                      <p className="text-xs text-[var(--text-secondary,#b7c0cf)]">Nghe đoạn băng và điền câu trả lời ngắn vào các ô bên dưới.</p>
-                    </div>
-                  </div>
+              <div className="mock-instruction-box">
+                <p className="mock-instruction-title">Part 1 · Questions 1–4</p>
+                <p lang="en">
+                  Listen to a conversation between a student and a library receptionist. Complete the notes below. Write{' '}
+                  <strong>NO MORE THAN TWO WORDS AND/OR A NUMBER</strong> for each answer.
+                </p>
+              </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                    {SAMPLE_LISTENING.questions.map((question, index) => (
-                      <div key={question.id} className="space-y-1.5 p-3 rounded-xl bg-[var(--surface-alt,#101b30)]/50 border border-[rgba(229,201,130,0.12)]">
-                        <label className="text-xs font-medium text-[var(--text-secondary,#b7c0cf)] block" htmlFor={`listening-${question.id}`}>
-                          <strong className="text-[var(--gold-light,#e5c982)]">Câu hỏi {index + 1}:</strong> {question.prompt}
-                        </label>
-                        <input
-                          id={`listening-${question.id}`}
-                          type="text"
-                          value={answers[question.id] || ''}
-                          onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                          placeholder="Nhập câu trả lời..."
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-[rgba(229,201,130,0.22)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none"
-                        />
-                      </div>
+              <div className="mock-audio-dock" aria-label="Trình phát âm thanh bài nghe">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <strong style={{ fontSize: '0.9rem' }}>Trình phát băng nghe mô phỏng</strong>
+                  <span className="mock-muted" style={{ fontSize: '0.78rem' }}>
+                    {isSpeakingAudio ? 'Đang phát âm thanh...' : speechAvailable ? 'Sẵn sàng phát' : 'Trình duyệt không hỗ trợ đọc giọng nói'}
+                  </span>
+                </div>
+
+                <div className="mock-audio-controls">
+                  <button
+                    type="button"
+                    className="mock-btn mock-btn-primary mock-btn-sm"
+                    onClick={handlePlayListeningAudio}
+                    disabled={!speechAvailable}
+                  >
+                    {isSpeakingAudio ? '■ Dừng audio' : '▶ Phát audio mẫu'}
+                  </button>
+
+                  <div className="mock-speed-group" role="group" aria-label="Tốc độ phát">
+                    {[0.85, 1, 1.15].map((rate) => (
+                      <button
+                        key={rate}
+                        type="button"
+                        className={`mock-speed-btn ${audioRate === rate ? 'is-active' : ''}`}
+                        aria-pressed={audioRate === rate}
+                        onClick={() => setAudioRate(rate)}
+                      >
+                        {rate}x
+                      </button>
                     ))}
                   </div>
 
-                  <PracticeScoreAction
-                    onScore={() => handleScorePractice('LISTENING')}
-                    score={practiceScore}
-                    error={practiceScoreError}
-                  />
+                  <button
+                    type="button"
+                    className="mock-btn mock-btn-secondary mock-btn-sm"
+                    onClick={() => setShowTranscript((v) => !v)}
+                    aria-expanded={showTranscript}
+                  >
+                    {showTranscript ? 'Ẩn Transcript' : 'Xem Transcript hỗ trợ'}
+                  </button>
                 </div>
-              )}
 
-              {/* ROOM 2: READING QUESTIONS WORKSPACE */}
-              {skill === 'READING' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-1">
-                    <h4 className="font-medium text-sm text-[var(--gold-light,#e5c982)]">
-                      Câu hỏi theo đoạn đọc trên bàn
-                    </h4>
-                    <span className="text-xs text-[var(--text-muted,#929cad)]">
-                      Dạng bài: TRUE / FALSE / NOT GIVEN
-                    </span>
+                {showTranscript && (
+                  <div className="mock-transcript-box" lang="en">
+                    <span className="mock-eyebrow">Audio Transcript (Tham khảo)</span>
+                    {SAMPLE_LISTENING.script.map((line, idx) => (
+                      <p key={idx}>{line}</p>
+                    ))}
                   </div>
-
-                  <div className="space-y-3.5">
-                    {SAMPLE_READING.questions.map((question, index) => {
-                      const currentVal = answers[question.id] || ''
-                      return (
-                        <div key={question.id} className="space-y-2 p-3.5 rounded-xl bg-[var(--surface-alt,#101b30)]/50 border border-[rgba(229,201,130,0.15)]">
-                          <label className="text-xs sm:text-sm font-medium text-[var(--text,#f5f7fa)] block" htmlFor={`reading-${question.id}`}>
-                            <span className="text-[var(--gold,#cfae67)] font-bold mr-1">Câu hỏi {index + 1}:</span> {question.prompt}
-                          </label>
-
-                          {/* Quick selection pills for TRUE / FALSE / NOT GIVEN */}
-                          <div className="flex items-center gap-2 pt-1">
-                            {['TRUE', 'FALSE', 'NOT GIVEN'].map((opt) => (
-                              <button
-                                key={opt}
-                                type="button"
-                                onClick={() => handleAnswerChange(question.id, opt)}
-                                className={`px-2.5 py-1 rounded text-xs font-semibold border transition-all ${
-                                  currentVal.toUpperCase() === opt
-                                    ? 'bg-[var(--gold,#cfae67)] text-[#071426] border-[var(--gold)] font-bold shadow-sm'
-                                    : 'bg-[var(--surface-alt,#101b30)] text-[var(--text-secondary,#b7c0cf)] border-[rgba(229,201,130,0.18)] hover:border-[var(--gold)]/50'
-                                }`}
-                              >
-                                {opt}
-                              </button>
-                            ))}
-                          </div>
-
-                          <input
-                            id={`reading-${question.id}`}
-                            type="text"
-                            value={answers[question.id] || ''}
-                            onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                            placeholder="Câu trả lời..."
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-[rgba(229,201,130,0.22)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none"
-                          />
-                        </div>
-                      )
-                    })}
-                  </div>
-
-                  <PracticeScoreAction
-                    onScore={() => handleScorePractice('READING')}
-                    score={practiceScore}
-                    error={practiceScoreError}
-                  />
-                </div>
-              )}
-
-              {/* ROOM 3: WRITING ESSAY WORKSPACE */}
-              {skill === 'WRITING' && (
-                <div className="space-y-4">
-                  <div className="p-4 bg-[rgba(207,174,103,0.1)] rounded-xl border border-[rgba(229,201,130,0.25)] text-sm space-y-1">
-                    <h4 className="font-serif font-bold text-[var(--gold-light,#e5c982)]">
-                      Writing Task Prompt:
-                    </h4>
-                    <p className="text-[var(--text-secondary,#b7c0cf)] leading-relaxed" lang="en">
-                      Some people believe that university education should focus on graduate employability, while others argue it should focus on academic theory. Discuss both views and give your opinion.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center text-xs text-[var(--text-muted,#929cad)]">
-                      <span className="font-medium text-[var(--text-secondary,#b7c0cf)]">Soạn thảo bài viết:</span>
-                      <div className="flex items-center gap-2">
-                        <span>
-                          Số từ:{' '}
-                          <span className={`font-bold font-mono ${essayWords >= 250 ? 'text-emerald-400' : 'text-[var(--gold-light,#e5c982)]'}`}>
-                            {essayWords}
-                          </span>{' '}
-                          / 250 từ
-                        </span>
-                        {essayWords >= 250 && (
-                          <span className="text-emerald-400 font-bold text-[11px]">✓ Đạt chuẩn</span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Word target progress bar */}
-                    <div className="w-full h-1.5 bg-[#071426] rounded-full overflow-hidden border border-[rgba(229,201,130,0.15)]">
-                      <div
-                        className="h-full bg-gradient-to-r from-[var(--gold,#cfae67)] to-emerald-400 transition-all duration-300"
-                        style={{ width: `${Math.min(100, (essayWords / 250) * 100)}%` }}
-                      />
-                    </div>
-
-                    <textarea
-                      rows={14}
-                      value={answers['essay'] || ''}
-                      onChange={(e) => handleAnswerChange('essay', e.target.value)}
-                      placeholder="Viết bài luận của bạn tại đây (tối thiểu 250 từ)..."
-                      className="w-full p-4 text-sm font-sans rounded-xl border border-[rgba(229,201,130,0.25)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none resize-y leading-relaxed"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* ROOM 4: SPEAKING RECORDING & TRANSCRIPT WORKSPACE */}
-              {skill === 'SPEAKING' && (
-                <div className="space-y-5 py-2">
-                  <SpeakingStudio
-                    question={{
-                      id: 'mock-speaking-p2',
-                      part: 'PART_2',
-                      prompt: SAMPLE_SPEAKING.prompt,
-                    }}
-                    format="Part 2 · Cue Card"
-                    isLast
-                    onAssessed={(assessed) => {
-                      if (assessed?.transcript) {
-                        handleAnswerChange('transcript', assessed.transcript)
-                      }
-                    }}
-                  />
-
-                  <div className="space-y-3 text-left">
-                    <div className="p-3 rounded-lg bg-[var(--surface-alt,#101b30)] border border-[rgba(229,201,130,0.15)] text-xs text-[var(--text-secondary,#b7c0cf)]">
-                      💡 {SAMPLE_SPEAKING.sttNote} Bạn cũng có thể chỉnh sửa trực tiếp transcript hoặc ghi chú ý tưởng bên dưới để lưu bài thi.
-                    </div>
-
-                    <label className="block space-y-1.5" htmlFor="mock-speaking-transcript">
-                      <span className="text-xs font-semibold text-[var(--gold-light,#e5c982)]">
-                        Transcript luyện tập / Ghi chú trả lời
-                      </span>
-                      <textarea
-                        id="mock-speaking-transcript"
-                        rows={6}
-                        value={answers['transcript'] || ''}
-                        onChange={(e) => handleAnswerChange('transcript', e.target.value)}
-                        placeholder="Transcript từ micro sẽ tự điền tại đây, hoặc bạn có thể tự nhập/chỉnh sửa..."
-                        className="w-full p-4 text-sm font-sans rounded-xl border border-[rgba(229,201,130,0.25)] bg-[var(--surface-alt,#101b30)] text-[var(--text,#f5f7fa)] placeholder-[var(--text-muted,#929cad)] focus:ring-2 focus:ring-[var(--gold,#cfae67)] focus:outline-none resize-y leading-relaxed"
-                      />
-                    </label>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Room Bottom Action Controls */}
-            <div className="pt-5 border-t border-[var(--border,rgba(229,201,130,0.18))] flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-6">
-              <span className="text-xs text-[var(--text-muted,#929cad)]">
-                * Câu trả lời được tự động lưu liên tục sau mỗi thao tác.
-              </span>
-              <div className="flex items-center gap-3">
-                {currentSectionIndex < (session?.sections?.length || 4) - 1 ? (
-                  <Button variant="primary" size="md" onClick={handleNextSection}>
-                    Hoàn thành phần này & Chuyển tiếp →
-                  </Button>
-                ) : (
-                  <Button variant="primary" size="md" onClick={handleSubmitTest}>
-                    Hoàn tất & Nộp toàn bộ Mock Test
-                  </Button>
                 )}
               </div>
+
+              <p className="mock-muted" style={{ margin: 'auto 0 0', fontSize: '0.8rem' }}>
+                Muốn luyện riêng một kỹ năng?{' '}
+                <Link to="/practice/exam" style={{ color: 'var(--exam-accent)', fontWeight: 600 }}>
+                  Chỉ thi một kỹ năng
+                </Link>
+              </p>
+            </>
+          )}
+
+          {/* READING LEFT PANE */}
+          {skill === 'READING' && (
+            <>
+              <div className="mock-pane-head">
+                <div>
+                  <span className="mock-eyebrow">Reading Passage 1 · Academic Text</span>
+                  <h3 className="mock-pane-title" lang="en">{SAMPLE_READING.title}</h3>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className={`mock-tool-btn ${highlightMode ? 'is-active' : ''}`}
+                    aria-pressed={highlightMode}
+                    onClick={() => setHighlightMode((v) => !v)}
+                    title="Bật chế độ bôi đen đoạn văn để đánh dấu"
+                  >
+                    {highlightMode ? 'Đang đánh dấu' : 'Đánh dấu'}
+                  </button>
+                  {totalHighlights > 0 && (
+                    <button
+                      type="button"
+                      className="mock-tool-btn"
+                      onClick={() => setHighlightsByPara({})}
+                    >
+                      Xóa ({totalHighlights})
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {highlightMode && (
+                <div className="mock-instruction-box">
+                  <p>Bôi đen bất kỳ cụm từ nào trong bài đọc để đánh dấu. Bấm vào phần đã đánh dấu để gỡ bỏ.</p>
+                </div>
+              )}
+
+              <article className="mock-passage-article" lang="en">
+                {SAMPLE_READING.paragraphs.map((paragraph, idx) => (
+                  <div
+                    key={idx}
+                    className="mock-passage-para"
+                    onMouseUp={() => handlePassageMouseUp(idx)}
+                  >
+                    <span className="mock-para-letter" aria-hidden="true">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <p>
+                      {renderParagraphWithHighlights(
+                        paragraph,
+                        highlightsByPara[idx],
+                        (snippet) => removeHighlight(idx, snippet)
+                      )}
+                    </p>
+                  </div>
+                ))}
+              </article>
+            </>
+          )}
+
+          {/* WRITING LEFT PANE */}
+          {skill === 'WRITING' && (
+            <>
+              <div className="mock-pane-head">
+                <div>
+                  <span className="mock-eyebrow">Writing Task 2 · Academic Essay</span>
+                  <h3 className="mock-pane-title">Đề bài chính thức</h3>
+                </div>
+                <span className="mock-ai-pill">Tối thiểu {SAMPLE_WRITING_PROMPT.minimumWords} từ</span>
+              </div>
+
+              <div className="mock-instruction-box">
+                <p className="mock-instruction-title">Writing Task 2 Instructions</p>
+                <p>
+                  You should spend about <strong>40 minutes</strong> on this task. Write at least{' '}
+                  <strong>{SAMPLE_WRITING_PROMPT.minimumWords} words</strong>.
+                </p>
+              </div>
+
+              <div
+                className="mock-paper"
+                style={{ padding: '1.15rem 1.25rem', background: 'var(--mock-surface-subtle)', boxShadow: 'none' }}
+              >
+                <p
+                  lang="en"
+                  style={{
+                    margin: 0,
+                    fontSize: 'calc(1.03rem * var(--exam-text-scale, 1))',
+                    lineHeight: 1.72,
+                    fontWeight: 500,
+                  }}
+                >
+                  {SAMPLE_WRITING_PROMPT.prompt}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <span className="mock-eyebrow">Danh sách tự kiểm tra nhanh</span>
+                <div className="mock-checklist">
+                  {WRITING_CHECKLIST.map((item, idx) => (
+                    <label key={idx} className="mock-check-item">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(writingChecks[idx])}
+                        onChange={() =>
+                          setWritingChecks((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                        }
+                      />
+                      <span>{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <p className="mock-muted" style={{ margin: 'auto 0 0', fontSize: '0.8rem' }}>
+                {ESTIMATE_DISCLAIMER} (Ước lượng tham khảo)
+              </p>
+            </>
+          )}
+
+          {/* SPEAKING LEFT PANE */}
+          {skill === 'SPEAKING' && (
+            <>
+              <div className="mock-pane-head">
+                <div>
+                  <span className="mock-eyebrow">Speaking Part 2 · Cue Card</span>
+                  <h3 className="mock-pane-title">Chủ đề vấn đáp trực tiếp</h3>
+                </div>
+                <button
+                  type="button"
+                  className="mock-btn mock-btn-secondary mock-btn-sm"
+                  onClick={handlePlayExaminerGreeting}
+                  disabled={!speechAvailable}
+                >
+                  🔊 Lời chào giám khảo
+                </button>
+              </div>
+
+              <div className="mock-instruction-box">
+                <p className="mock-instruction-title">Part 2 Timing</p>
+                <p>
+                  Bạn có <strong>1 phút chuẩn bị</strong> và <strong>2 phút trình bày</strong> theo thẻ chủ đề dưới đây.
+                </p>
+              </div>
+
+              <div
+                className="mock-paper"
+                style={{ padding: '1.15rem 1.25rem', background: 'var(--mock-surface-subtle)', boxShadow: 'none' }}
+              >
+                <p
+                  lang="en"
+                  style={{
+                    margin: 0,
+                    fontSize: 'calc(1.02rem * var(--exam-text-scale, 1))',
+                    lineHeight: 1.7,
+                    fontWeight: 500,
+                  }}
+                >
+                  {SAMPLE_SPEAKING.prompt}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.84rem' }}>
+                <p className="mock-muted" style={{ margin: 0 }}>
+                  <strong style={{ color: 'var(--exam-ink)' }}>Ghi âm &amp; Transcript:</strong> {SAMPLE_SPEAKING.sttNote}
+                </p>
+                <p className="mock-muted" style={{ margin: 0 }}>
+                  <strong style={{ color: 'var(--exam-ink)' }}>Phát âm tham khảo:</strong> {SAMPLE_SPEAKING.pronunciationNote}
+                </p>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* DESKTOP SPLIT DIVIDER */}
+        <div
+          className="mock-split-divider"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Kéo để thay đổi tỷ lệ khung đề bài và câu hỏi"
+          aria-valuenow={leftRatio}
+          aria-valuemin={34}
+          aria-valuemax={66}
+          tabIndex={0}
+          onPointerDown={() => {
+            draggingRef.current = true
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault()
+              setLeftRatio((r) => Math.max(34, r - 4))
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault()
+              setLeftRatio((r) => Math.min(66, r + 4))
+            }
+          }}
+        />
+
+        {/* RIGHT PANE: Active Section Questions / Essay Editor / Speaking Studio */}
+        <section
+          aria-label="Khu vực trả lời"
+          className={`mock-pane mock-pane-right ${mobileTab !== 'questions' ? 'is-mobile-hidden' : ''}`}
+        >
+          <div className="mock-pane-head">
+            <div>
+              <span className="mock-eyebrow">
+                Phần {currentSectionIndex + 1} / {totalSections}
+              </span>
+              <h2 className="mock-pane-title">{SKILL_TITLES[skill] || `IELTS ${skill} Section`}</h2>
             </div>
+            <span className="mock-muted" style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+              Thời lượng: {Math.floor((currentSection?.timeLimitSeconds || 1800) / 60)} phút
+            </span>
           </div>
-        </ExamHall>
+
+          {/* LISTENING QUESTIONS */}
+          {skill === 'LISTENING' && (
+            <>
+              <div className="mock-instruction-box">
+                <p className="mock-instruction-title">Phiếu trả lời Listening · Questions 1–4</p>
+                <p>Điền câu trả lời ngắn chính xác theo thông tin nghe được. Tự động lưu sau khi nhập.</p>
+              </div>
+
+              <div className="mock-questions-list">
+                {SAMPLE_LISTENING.questions.map((question, index) => {
+                  const isActive = activeQuestionIndex === index
+                  const isFlagged = Boolean(flaggedMap[question.id])
+                  return (
+                    <div
+                      key={question.id}
+                      ref={(el) => {
+                        questionRefs.current[question.id] = el
+                      }}
+                      className={`mock-question-card ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setActiveQuestionIndex(index)}
+                    >
+                      <div className="mock-question-head">
+                        <label className="mock-question-label" htmlFor={`listening-${question.id}`}>
+                          <span className="mock-q-num">{index + 1}</span>
+                          <span lang="en">{question.prompt}</span>
+                        </label>
+                        <button
+                          type="button"
+                          className={`mock-flag-btn ${isFlagged ? 'is-flagged' : ''}`}
+                          aria-pressed={isFlagged}
+                          aria-label={`Đánh dấu xem lại câu ${index + 1}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleFlag(question.id)
+                          }}
+                        >
+                          ⚑
+                        </button>
+                      </div>
+
+                      <input
+                        id={`listening-${question.id}`}
+                        type="text"
+                        value={answers[question.id] || ''}
+                        onFocus={() => setActiveQuestionIndex(index)}
+                        onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                        placeholder="Nhập câu trả lời..."
+                        className="mock-input"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+
+              <PracticeScoreAction
+                onScore={() => handleScorePractice('LISTENING')}
+                score={practiceScore}
+                error={practiceScoreError}
+              />
+            </>
+          )}
+
+          {/* READING QUESTIONS */}
+          {skill === 'READING' && (
+            <>
+              <div className="mock-instruction-box">
+                <p className="mock-instruction-title">Questions 1–4 · TRUE / FALSE / NOT GIVEN</p>
+                <p lang="en">
+                  Do the following statements agree with the information given in Reading Passage 1? Choose{' '}
+                  <strong>TRUE</strong>, <strong>FALSE</strong>, or <strong>NOT GIVEN</strong>.
+                </p>
+              </div>
+
+              <div className="mock-questions-list">
+                {SAMPLE_READING.questions.map((question, index) => {
+                  const currentVal = answers[question.id] || ''
+                  const isActive = activeQuestionIndex === index
+                  const isFlagged = Boolean(flaggedMap[question.id])
+                  const options = ['TRUE', 'FALSE', 'NOT GIVEN']
+
+                  return (
+                    <div
+                      key={question.id}
+                      ref={(el) => {
+                        questionRefs.current[question.id] = el
+                      }}
+                      className={`mock-question-card ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setActiveQuestionIndex(index)}
+                    >
+                      <div className="mock-question-head">
+                        <label className="mock-question-label" htmlFor={`reading-${question.id}`}>
+                          <span className="mock-q-num">{index + 1}</span>
+                          <span lang="en">{question.prompt}</span>
+                        </label>
+                        <button
+                          type="button"
+                          className={`mock-flag-btn ${isFlagged ? 'is-flagged' : ''}`}
+                          aria-pressed={isFlagged}
+                          aria-label={`Đánh dấu xem lại câu ${index + 1}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleFlag(question.id)
+                          }}
+                        >
+                          ⚑
+                        </button>
+                      </div>
+
+                      <div className="mock-option-row" role="radiogroup" aria-label={`Lựa chọn cho câu ${index + 1}`}>
+                        {options.map((opt, optIdx) => {
+                          const selected = currentVal.toUpperCase() === opt
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => {
+                                setActiveQuestionIndex(index)
+                                handleAnswerChange(question.id, opt)
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                                  e.preventDefault()
+                                  const nextOpt = options[(optIdx + 1) % options.length]
+                                  handleAnswerChange(question.id, nextOpt)
+                                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                                  e.preventDefault()
+                                  const prevOpt = options[(optIdx - 1 + options.length) % options.length]
+                                  handleAnswerChange(question.id, prevOpt)
+                                }
+                              }}
+                              className={`mock-option-pill ${selected ? 'is-selected' : ''}`}
+                            >
+                              {opt}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      <input
+                        id={`reading-${question.id}`}
+                        type="text"
+                        value={currentVal}
+                        onFocus={() => setActiveQuestionIndex(index)}
+                        onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                        placeholder="Câu trả lời..."
+                        className="mock-input"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+
+              <PracticeScoreAction
+                onScore={() => handleScorePractice('READING')}
+                score={practiceScore}
+                error={practiceScoreError}
+              />
+            </>
+          )}
+
+          {/* WRITING EDITOR */}
+          {skill === 'WRITING' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', flex: '1 1 auto' }}>
+              <div className="mock-writing-stats">
+                <span style={{ fontWeight: 600, color: 'var(--exam-ink)' }}>Bài làm Academic Task 2</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+                  <span>
+                    Số đoạn: <strong style={{ color: 'var(--exam-ink)' }}>{essayParagraphs}</strong>
+                  </span>
+                  <span>
+                    Số từ:{' '}
+                    <strong
+                      style={{
+                        color: essayWords >= 250 ? 'var(--exam-success)' : 'var(--exam-accent)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {essayWords}
+                    </strong>{' '}
+                    / 250 từ
+                  </span>
+                  {essayWords >= 250 && (
+                    <span style={{ color: 'var(--exam-success)', fontWeight: 700 }}>✓ Đạt chuẩn</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="mock-progress-track" aria-hidden="true">
+                <div
+                  className={`mock-progress-fill ${essayWords >= 250 ? 'is-met' : ''}`}
+                  style={{ width: `${Math.min(100, (essayWords / 250) * 100)}%` }}
+                />
+              </div>
+
+              <label htmlFor="mock-writing-editor" className="sr-only">
+                Soạn thảo bài viết IELTS Writing Task 2
+              </label>
+              <textarea
+                id="mock-writing-editor"
+                rows={14}
+                value={essayText}
+                onChange={(e) => handleAnswerChange('essay', e.target.value)}
+                placeholder="Viết bài luận của bạn tại đây (tối thiểu 250 từ)..."
+                className="mock-textarea"
+                style={{ flex: '1 1 auto' }}
+              />
+            </div>
+          )}
+
+          {/* SPEAKING STUDIO + TRANSCRIPT */}
+          {skill === 'SPEAKING' && (
+            <div className="mock-speaking-host" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <SpeakingStudio
+                question={{
+                  id: 'mock-speaking-p2',
+                  part: 'PART_2',
+                  prompt: SAMPLE_SPEAKING.prompt,
+                }}
+                format="Part 2 · Cue Card"
+                isLast
+                onAssessed={(assessed) => {
+                  if (assessed?.transcript) {
+                    handleAnswerChange('transcript', assessed.transcript)
+                  }
+                }}
+              />
+
+              <label htmlFor="mock-speaking-transcript" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <span className="mock-eyebrow">Transcript luyện tập / Ghi chú trả lời</span>
+                <textarea
+                  id="mock-speaking-transcript"
+                  rows={5}
+                  value={transcriptText}
+                  onChange={(e) => handleAnswerChange('transcript', e.target.value)}
+                  placeholder="Transcript từ micro sẽ tự điền tại đây, hoặc bạn có thể tự nhập/chỉnh sửa..."
+                  className="mock-textarea"
+                  style={{ minHeight: '130px' }}
+                />
+              </label>
+            </div>
+          )}
+
+          {/* Section Bottom Quick Action Footer (preserves direct flow actions) */}
+          <div className="mock-section-footer">
+            <span className="mock-muted" style={{ fontSize: '0.78rem' }}>
+              Câu trả lời được tự động lưu liên tục.
+            </span>
+            {!isLastSection ? (
+              <button
+                type="button"
+                className="mock-btn mock-btn-secondary mock-btn-sm"
+                onClick={handleNextSection}
+              >
+                Hoàn thành phần này &amp; Chuyển tiếp →
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="mock-btn mock-btn-primary mock-btn-sm"
+                onClick={handleSubmitTest}
+              >
+                Hoàn tất &amp; Nộp toàn bộ Mock Test
+              </button>
+            )}
+          </div>
+        </section>
       </div>
+
+      {/* Review Before Section Submit / Full Submit Dialog */}
+      <MockReviewDialog
+        open={reviewOpen}
+        sectionLabel={SKILL_VN[skill] || skill}
+        isLastSection={isLastSection}
+        items={navItems}
+        summaryText={
+          skill === 'WRITING'
+            ? `Bài viết hiện tại có ${essayWords} từ (yêu cầu tối thiểu 250 từ).`
+            : `Kiểm tra nhanh trạng thái câu trả lời trước khi ${isLastSection ? 'nộp toàn bộ bài thi' : 'chuyển sang phần tiếp theo'}.`
+        }
+        onJumpTo={jumpToQuestion}
+        onCancel={() => setReviewOpen(false)}
+        onConfirm={handleReviewConfirm}
+      />
+
+      {/* Briefing Modal when opened from topbar */}
+      {showBriefingModal && (
+        <MockTestBriefing
+          session={session}
+          isModal
+          isAlreadyInProgress
+          onStart={() => setShowBriefingModal(false)}
+          onExit={() => navigate('/mock-tests')}
+        />
+      )}
     </MockTestShell>
   )
 }
 
 function PracticeScoreAction({ onScore, score, error }) {
   return (
-    <div className="space-y-2 pt-3 border-t border-[rgba(229,201,130,0.12)]">
-      <Button variant="secondary" size="sm" onClick={onScore}>
+    <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--exam-line)', display: 'flex', flexDirection: 'column', gap: '0.45rem', alignItems: 'flex-start' }}>
+      <button type="button" className="mock-btn mock-btn-secondary mock-btn-sm" onClick={onScore}>
         Chấm phần luyện tập
-      </Button>
-      {error ? <p className="text-xs text-red-400">{error}</p> : null}
+      </button>
+      {error ? (
+        <p role="alert" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--exam-danger)' }}>
+          {error}
+        </p>
+      ) : null}
       {score ? (
-        <p className="text-sm text-[var(--gold-light,#e5c982)] font-medium">
+        <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--exam-accent)', fontWeight: 600 }}>
           Đúng {score.correct}/{score.total}. {score.note}
         </p>
       ) : null}

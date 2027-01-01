@@ -81,7 +81,13 @@ public class SpeakingGrammarAnalyzer {
             String category,
             String snippet,
             String message,
-            List<String> suggestions) {}
+            List<String> suggestions,
+            int fromPos,
+            int toPos) {
+        public GrammarIssue(String ruleId, String category, String snippet, String message, List<String> suggestions) {
+            this(ruleId, category, snippet, message, suggestions, -1, -1);
+        }
+    }
 
     public record GrammarReport(
             int errorCount,
@@ -97,6 +103,10 @@ public class SpeakingGrammarAnalyzer {
 
     public GrammarReport analyze(String transcript) {
         if (transcript == null || transcript.isBlank()) return null;
+        int leadingOffset = 0;
+        while (leadingOffset < transcript.length() && Character.isWhitespace(transcript.charAt(leadingOffset))) {
+            leadingOffset++;
+        }
         String text = transcript.trim();
         int wordCount = Math.max(1, text.split("\\s+").length);
         JLanguageTool tool = null;
@@ -113,8 +123,9 @@ public class SpeakingGrammarAnalyzer {
                         ? match.getRule().getCategory().getId().toString().toUpperCase(Locale.ROOT)
                         : "";
                 if (IGNORED_CATEGORIES.contains(categoryId)) continue;
-                String snippet = text.substring(Math.max(0, Math.min(match.getFromPos(), text.length())),
-                        Math.max(Math.max(0, Math.min(match.getFromPos(), text.length())), Math.min(match.getToPos(), text.length()))).trim();
+                int safeFrom = Math.max(0, Math.min(match.getFromPos(), text.length()));
+                int safeTo = Math.max(safeFrom, Math.min(match.getToPos(), text.length()));
+                String snippet = text.substring(safeFrom, safeTo).trim();
                 String rawMsg = match.getMessage() == null ? "" : match.getMessage();
                 // Do not flag capitalized proper nouns (e.g. Dalat, Hanoi) or standard British IELTS spellings (rigour, prioritise, labour, programmes).
                 if (rawMsg.contains("is British English")
@@ -130,7 +141,9 @@ public class SpeakingGrammarAnalyzer {
                             ? List.of()
                             : match.getSuggestedReplacements().stream().limit(3).toList();
                     String cleanMessage = localizeMessage(ruleId, category, match.getMessage());
-                    issues.add(new GrammarIssue(ruleId, category, snippet, cleanMessage, suggestions));
+                    int originalFrom = Math.min(transcript.length(), safeFrom + leadingOffset);
+                    int originalTo = Math.min(transcript.length(), safeTo + leadingOffset);
+                    issues.add(new GrammarIssue(ruleId, category, snippet, cleanMessage, suggestions, originalFrom, originalTo));
                 }
             }
             double per100 = Math.round(totalErrors * 1000.0 / wordCount) / 10.0;

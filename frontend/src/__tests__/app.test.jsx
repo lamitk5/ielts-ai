@@ -61,9 +61,6 @@ describe('app shell and routing', () => {
   test.each([
     '/',
     '/assessment',
-    '/practice/reading',
-    '/practice/listening',
-    '/practice/writing',
     '/practice/speaking',
     '/login',
   ])('renders a safe placeholder-capable shell for %s', (route) => {
@@ -72,6 +69,19 @@ describe('app shell and routing', () => {
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+  })
+
+  test.each([
+    '/practice/reading',
+    '/practice/listening',
+    '/practice/writing',
+  ])('renders %s as an exam room without the marketing footer', (route) => {
+    renderApp(route)
+
+    expect(screen.getByRole('main')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Thoát phòng thi' })).toBeInTheDocument()
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
   })
 
   test('unknown practice skills render a safe fallback instead of crashing', () => {

@@ -20,7 +20,7 @@ function isMobileViewport() {
   return window.matchMedia?.(MOBILE_QUERY).matches ?? window.innerWidth <= 1023
 }
 
-export function MobileWorkspaceTabs({ leftLabel, rightLabel, left, right, divider, integrated = false, forceMobile = false, activeTab: controlledTab, onTabChange }) {
+export function MobileWorkspaceTabs({ leftLabel, rightLabel, left, right, divider, integrated = false, forceMobile = false, activeTab: controlledTab, onTabChange, mobileMiniBar = null }) {
   const [uncontrolledTab, setUncontrolledTab] = useState(0)
   const instanceId = useId()
   const paneRefs = useRef([null, null])
@@ -51,30 +51,35 @@ export function MobileWorkspaceTabs({ leftLabel, rightLabel, left, right, divide
 
   return (
     <div className={`workspace-mobile workspace-responsive-safe${integrated ? ' workspace-integrated' : ''}${tabMode ? ' workspace-tab-mode' : ''}`}>
-      {tabMode && <div className="workspace-mobile-tabs" role="tablist" aria-label="Khung học tập">
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.label}
-            id={`${instanceId}-workspace-tab-${index}`}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === index}
-            aria-controls={`${instanceId}-workspace-panel-${index}`}
-            tabIndex={activeTab === index ? 0 : -1}
-            onClick={() => selectTab(index)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-                event.preventDefault()
-                const next = (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length
-                selectTab(next)
-                document.getElementById(`${instanceId}-workspace-tab-${next}`)?.focus()
-              }
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>}
+      {tabMode ? (
+        <div className="workspace-mobile-sticky-head">
+          <div className="workspace-mobile-tabs" role="tablist" aria-label="Khung học tập">
+            {tabs.map((tab, index) => (
+              <button
+                key={tab.label}
+                id={`${instanceId}-workspace-tab-${index}`}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === index}
+                aria-controls={`${instanceId}-workspace-panel-${index}`}
+                tabIndex={activeTab === index ? 0 : -1}
+                onClick={() => selectTab(index)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                    event.preventDefault()
+                    const next = (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length
+                    selectTab(next)
+                    document.getElementById(`${instanceId}-workspace-tab-${next}`)?.focus()
+                  }
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {mobileMiniBar ? <div className="workspace-mobile-mini-bar">{mobileMiniBar}</div> : null}
+        </div>
+      ) : null}
       <div className="workspace-panes">
         <section
           id={`${instanceId}-workspace-panel-0`}

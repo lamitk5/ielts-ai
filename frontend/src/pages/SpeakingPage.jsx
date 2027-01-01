@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import GlassCard from '../components/common/GlassCard'
 import { useAuth } from '../features/auth/AuthProvider'
+import { AUTH_PAUSED } from '../features/auth/authConfig'
 import { getSpeakingAttempts } from '../features/speaking/speakingApi'
 import { getSpeakingPrompts } from '../features/speaking/speakingAssessmentApi'
 import FloatingTutor from '../components/tutor/FloatingTutor'
@@ -36,6 +37,30 @@ function normalizePart(value) {
   return 'PART_1'
 }
 
+function formatSpeakingPreview(prompt, maxLength = 120) {
+  const cleaned = String(prompt ?? '')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!cleaned) return ''
+
+  const segments = cleaned
+    .split(/\s*\|\s*/)
+    .map((segment) => segment.trim())
+    .filter(Boolean)
+  const primary = segments[0] ?? cleaned
+  const preview = segments.length > 1 && primary.length < maxLength - 12
+    ? `${primary} (+${segments.length - 1} câu)`
+    : primary
+
+  if (preview.length <= maxLength) return preview
+  const slice = preview.slice(0, maxLength - 1)
+  const lastSpace = slice.lastIndexOf(' ')
+  const cut = lastSpace > Math.floor(maxLength * 0.6) ? slice.slice(0, lastSpace) : slice
+  return `${cut.replace(/[\s,;:|·-]+$/, '')}…`
+}
+
 function SpeakingPage() {
   const { isAuthenticated } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -46,6 +71,7 @@ function SpeakingPage() {
     return FALLBACK_PROMPTS.find((item) => item.part === initialPart)?.id ?? FALLBACK_PROMPTS[0].id
   })
   const [history, setHistory] = useState({ status: 'idle', items: [] })
+  const [topicQuery, setTopicQuery] = useState('')
 
   useEffect(() => {
     window.scrollTo?.(0, 0)
@@ -76,8 +102,10 @@ function SpeakingPage() {
     return () => { active = false }
   }, [])
 
+  const canUseHistory = isAuthenticated || AUTH_PAUSED
+
   const loadHistory = useCallback(() => {
-    if (!isAuthenticated) {
+    if (!canUseHistory) {
       setHistory({ status: 'idle', items: [] })
       return () => {}
     }
@@ -87,12 +115,17 @@ function SpeakingPage() {
       .then((items) => active && setHistory({ status: 'ready', items: Array.isArray(items) ? items : [] }))
       .catch(() => active && setHistory({ status: 'error', items: [] }))
     return () => { active = false }
-  }, [isAuthenticated])
+  }, [canUseHistory])
 
   useEffect(() => loadHistory(), [loadHistory])
 
-  const filteredPrompts = prompts.filter((item) => item.part === activePart)
-  const visiblePrompts = filteredPrompts.length > 0 ? filteredPrompts : prompts
+  const filteredPrompts = prompts.filter((item) => {
+    if (item.part !== activePart) return false
+    if (!topicQuery.trim()) return true
+    return item.prompt.toLowerCase().includes(topicQuery.trim().toLowerCase())
+  })
+  const partPrompts = prompts.filter((item) => item.part === activePart)
+  const visiblePrompts = filteredPrompts.length > 0 ? filteredPrompts : (partPrompts.length > 0 ? partPrompts : prompts)
   const question = visiblePrompts.find((item) => item.id === promptId) ?? visiblePrompts[0]
 
   function handleSelectPart(part) {
@@ -150,9 +183,33 @@ function SpeakingPage() {
       />
 
       <div style={{ marginTop: '1.25rem' }}>
-        <p className="eyebrow" style={{ marginBottom: '0.5rem' }}>
-          ĐỔI ĐỀ TRONG {PART_LABELS[activePart]?.toUpperCase()} ({visiblePrompts.length} ĐỀ)
-        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+          <p className="eyebrow" style={{ margin: 0 }}>
+            ĐỔI ĐỀ TRONG {PART_LABELS[activePart]?.toUpperCase()} ({filteredPrompts.length} ĐỀ)
+          </p>
+          <input
+            type="search"
+            className="kho-de-search-input"
+            aria-label="Tìm chủ đề Speaking"
+            placeholder="Tìm chủ đề (vd: photos, history, 🔥)..."
+            value={topicQuery}
+            onChange={(event) => {
+              const next = event.target.value
+              setTopicQuery(next)
+              const matched = prompts.find((item) => item.part === activePart && item.prompt.toLowerCase().includes(next.trim().toLowerCase()))
+              if (matched) setPromptId(matched.id)
+            }}
+            style={{
+              padding: '0.5rem 0.75rem',
+              borderRadius: '0.6rem',
+              border: '1px solid var(--border, rgba(229, 201, 130, 0.28))',
+              background: 'var(--surface-raised, #17253d)',
+              color: 'var(--text, #f5f7fa)',
+              width: 'min(100%, 360px)',
+              minWidth: 'min(100%, 300px)',
+            }}
+          />
+        </div>
         <div
           className="speaking-prompt-picker"
           role="group"
@@ -167,13 +224,13 @@ function SpeakingPage() {
               aria-pressed={item.id === question.id}
               onClick={() => setPromptId(item.id)}
             >
-              <strong>{PART_LABELS[item.part] ?? item.part} · #{idx + 1}</strong> {item.prompt}
+              <strong>{PART_LABELS[item.part] ?? item.part} · #{idx + 1}</strong> {formatSpeakingPreview(item.prompt)}
             </button>
           ))}
         </div>
       </div>
 
-      {isAuthenticated ? (
+      {canUseHistory ? (
         <GlassCard className="practice-history" aria-labelledby="speaking-history-title">
           <div className="practice-history-heading">
             <div>

@@ -40,6 +40,14 @@ public class JdbcAuthSessionRepository implements AuthSessionRepository {
                         .addValue("revokedAt", revokedAt.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE));
     }
 
+    @Override
+    public void revokeAllForUser(UUID userId, Instant revokedAt) {
+        if (userId == null) return;
+        jdbc.update("UPDATE auth_sessions SET revoked_at=:revokedAt WHERE user_id=:userId AND revoked_at IS NULL",
+                new MapSqlParameterSource().addValue("userId", userId)
+                        .addValue("revokedAt", revokedAt.atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE));
+    }
+
     private MapSqlParameterSource params(AuthSession session) {
         return new MapSqlParameterSource().addValue("id", session.id()).addValue("userId", session.userId())
                 .addValue("tokenHash", session.tokenHash()).addValue("expiresAt", session.expiresAt().atOffset(ZoneOffset.UTC), Types.TIMESTAMP_WITH_TIMEZONE)

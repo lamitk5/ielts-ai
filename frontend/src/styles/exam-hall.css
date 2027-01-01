@@ -1,14 +1,51 @@
 .exam-hall {
-  --bg-page: #060b16;
-  --surface: #0c1424;
-  --surface-2: #101b30;
-  --navy: #071426;
-  --navy-light: #102746;
-  --gold: #cfae67;
-  --gold-light: #e5c982;
-  --text: #f5f7fa;
+  --exam-bg: #f4efe6;
+  --exam-paper: #fffdf8;
+  --exam-ink: #1a2433;
+  --exam-muted: #5b6472;
+  --exam-line: #e3d9c6;
+  --exam-accent: #8a6420;
+  --exam-accent-soft: rgba(138, 100, 32, 0.1);
+  --exam-focus: #b8862f;
+  --exam-success: #1f7a55;
+  --exam-danger: #b4233c;
+  --exam-warn: #a35d00;
+
+  --hall-bg: var(--exam-bg);
+  --hall-card: var(--exam-paper);
+  --hall-source: #f8f4eb;
+  --hall-ink: var(--exam-ink);
+  --hall-muted: var(--exam-muted);
+  --hall-border: var(--exam-line);
+  --hall-accent: var(--exam-accent);
+  --hall-accent-strong: var(--exam-accent);
+  --hall-accent-bg: var(--exam-accent-soft);
   font-family: Inter, system-ui, sans-serif;
-  color: var(--text);
+  color: var(--hall-ink);
+}
+
+[data-theme='dark'] .exam-hall {
+  --exam-bg: #0b1220;
+  --exam-paper: #111a2b;
+  --exam-ink: #eef2f7;
+  --exam-muted: #a7b1c2;
+  --exam-line: rgba(229, 201, 130, 0.18);
+  --exam-accent: #e5c982;
+  --exam-accent-soft: rgba(229, 201, 130, 0.12);
+  --exam-focus: #e5c982;
+  --exam-success: #7fd6b0;
+  --exam-danger: #f19aae;
+  --exam-warn: #f3c063;
+
+  --hall-bg: var(--exam-bg);
+  --hall-card: var(--exam-paper);
+  --hall-source: #0d1626;
+  --hall-ink: var(--exam-ink);
+  --hall-muted: var(--exam-muted);
+  --hall-border: var(--exam-line);
+  --hall-accent: var(--exam-accent);
+  --hall-accent-strong: var(--exam-accent);
+  --hall-accent-bg: var(--exam-accent-soft);
 }
 
 .exam-hall-hub {
@@ -26,70 +63,135 @@
 .exam-hall-station {
   position: relative;
   width: 100%;
+  min-height: 44px;
   padding: 0.85rem 1rem;
-  border: 1px solid rgba(229, 201, 130, 0.22);
-  border-left: 3px solid rgba(229, 201, 130, 0.4);
+  border: 1px solid var(--hall-border);
+  border-left: 3px solid var(--hall-accent-strong);
   border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  color: var(--text);
+  background: var(--hall-card);
+  color: var(--hall-ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 0 var(--hall-border), 0 10px 24px rgba(16, 24, 40, 0.06);
 }
 
 .exam-hall-station:hover {
-  border-color: var(--gold-light);
-  border-left-color: var(--gold-light);
+  border-color: var(--hall-accent-strong);
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25), 0 0 12px rgba(207, 174, 103, 0.15);
 }
 
 .exam-hall-station.is-active {
-  border-color: var(--gold-light);
-  border-left-color: var(--gold);
+  border-color: var(--hall-accent-strong);
   border-left-width: 4px;
-  background: linear-gradient(180deg, rgba(207, 174, 103, 0.22) 0%, rgba(16, 27, 48, 0.95) 100%);
-  color: var(--gold-light);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 20px rgba(207, 174, 103, 0.25);
-  transform: translateY(-2px);
+  background: var(--hall-accent-bg);
+  color: var(--hall-ink);
+}
+
+.exam-hall-station:focus-visible,
+.exam-hall-zoom-btn:focus-visible {
+  outline: 2px solid var(--exam-focus);
+  outline-offset: 2px;
 }
 
 .exam-hall-station-index {
   display: block;
-  font-family: 'Inter', monospace;
+  font-family: Inter, system-ui, sans-serif;
   font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--hall-accent);
 }
 
 .exam-hall-station-label {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--hall-ink);
   line-height: 1.25;
 }
 
 .exam-hall-station.is-active .exam-hall-station-label {
-  color: var(--gold-light);
+  color: var(--hall-accent);
 }
 
 .exam-hall-station-meta {
-  color: #929cad;
+  color: var(--hall-muted);
   font-size: 0.75rem;
 }
 
 .exam-hall-station.is-active .exam-hall-station-meta {
-  color: #e5c982;
-  font-weight: 500;
+  color: var(--hall-accent);
+  font-weight: 600;
 }
 
 .exam-hall-examiner-bar {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  background: var(--hall-card);
+  border: 1px solid var(--hall-border);
+  box-shadow: 0 1px 0 var(--hall-border), 0 10px 24px rgba(16, 24, 40, 0.06);
+}
+
+.exam-hall-examiner-avatar {
+  background: var(--hall-accent-bg);
+  border: 1.5px solid var(--hall-accent);
+  color: var(--hall-accent);
+}
+
+.exam-hall-status-dot {
+  background: var(--exam-success);
+}
+
+.exam-hall-status-text {
+  color: var(--exam-success);
+}
+
+.exam-hall-room-banner {
+  background: var(--hall-card);
+  border: 1px solid var(--hall-border);
+  border-left: 4px solid var(--hall-accent);
+  color: var(--hall-ink);
+}
+
+.exam-hall-pane-card.glass-card,
+.exam-hall-room-header.glass-card {
+  background: var(--hall-card);
+  border: 1px solid var(--hall-border);
+  color: var(--hall-ink);
+  box-shadow: 0 1px 0 var(--hall-border), 0 14px 36px rgba(16, 24, 40, 0.07);
+}
+
+.exam-hall-callout {
+  background: var(--hall-accent-bg);
+  border: 1px solid var(--hall-border);
+  border-left: 3px solid var(--hall-accent);
+  color: var(--hall-ink);
+}
+
+.exam-hall-note-box {
+  background: var(--hall-source);
+  border: 1px solid var(--hall-border);
+  color: var(--hall-muted);
+}
+
+.exam-hall-zoom-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--hall-border);
+  background: var(--hall-source);
+  color: var(--hall-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exam-hall-zoom-btn:hover {
+  border-color: var(--hall-accent);
+  background: var(--hall-accent-bg);
+  color: var(--hall-accent);
 }
 
 .exam-hall-desk.glass-card {
@@ -97,23 +199,26 @@
   display: grid;
   gap: 1rem;
   padding: 1.35rem;
-  border-color: rgba(229, 201, 130, 0.24);
-  border-top: 3px solid var(--gold);
-  background: linear-gradient(180deg, rgba(16, 27, 48, 0.95), rgba(7, 20, 38, 0.98));
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--hall-border);
+  border-top: 3px solid var(--hall-accent-strong);
+  background: var(--hall-card);
+  color: var(--hall-ink);
+  box-shadow: 0 1px 0 var(--hall-border), 0 14px 36px rgba(16, 24, 40, 0.07);
 }
 
 .exam-hall-desk-label,
 .exam-hall-heading {
   margin: 0;
-  color: var(--gold-light);
+  color: var(--hall-ink);
   font-family: 'Playfair Display', Georgia, serif;
 }
 
 .exam-hall-desk-label {
-  color: var(--gold);
+  color: var(--hall-accent);
+  font-family: Inter, system-ui, sans-serif;
   font-size: 0.75rem;
-  letter-spacing: 0.14em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
@@ -132,24 +237,25 @@
 }
 
 .exam-hall .button.button-secondary {
-  border-color: rgba(229, 201, 130, 0.4);
-  background: var(--navy-light);
-  color: var(--gold-light);
+  border-color: var(--hall-border);
+  background: var(--hall-source);
+  color: var(--hall-ink);
+  min-height: 40px;
 }
 
 .exam-hall .button.button-secondary:hover:not(:disabled) {
-  border-color: var(--gold-light);
-  background: var(--navy);
-  color: var(--text);
+  border-color: var(--hall-accent-strong);
+  background: var(--hall-accent-bg);
+  color: var(--hall-ink);
 }
 
 .exam-hall-copy,
 .exam-hall-transcript p,
 .exam-hall-disclaimer {
   margin: 0;
-  color: var(--text);
-  font-size: 0.95rem;
-  line-height: 1.65;
+  color: var(--hall-ink);
+  font-size: 0.96rem;
+  line-height: 1.7;
 }
 
 .exam-hall-passage,
@@ -164,14 +270,15 @@
   display: grid;
   gap: 0.5rem;
   padding: 1rem 1.15rem;
-  border: 1px solid rgba(229, 201, 130, 0.2);
-  border-left: 3px solid var(--gold);
+  border: 1px solid var(--hall-border);
+  border-left: 3px solid var(--hall-accent-strong);
   border-radius: 0.75rem;
-  background: rgba(7, 20, 38, 0.65);
+  background: var(--hall-source);
+  color: var(--hall-ink);
 }
 
 .exam-hall-disclaimer {
-  color: var(--gold-light);
+  color: var(--hall-accent);
   font-size: 0.85rem;
 }
 
@@ -198,4 +305,11 @@
     transform: none;
     transition: none;
   }
+}
+
+:root[data-reduced-motion='true'] .exam-hall-station,
+:root[data-reduced-motion='true'] .exam-hall-station:hover,
+:root[data-reduced-motion='true'] .exam-hall-station.is-active {
+  transform: none;
+  transition: none;
 }

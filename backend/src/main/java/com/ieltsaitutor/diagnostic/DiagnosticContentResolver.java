@@ -38,9 +38,18 @@ public class DiagnosticContentResolver {
     }
 
     public DiagnosticSectionPin resolve(Skill skill) {
-        return source.newestApproved(skill)
-                .map(content -> DiagnosticSectionPin.available(skill, content))
-                .orElseGet(() -> DiagnosticSectionPin.unavailable(skill,
-                        "Không có nội dung đã duyệt cho kỹ năng này."));
+        if (source == null || skill == null) {
+            return DiagnosticSectionPin.unavailable(skill == null ? Skill.READING : skill,
+                    "Không có nội dung đã duyệt cho kỹ năng này.");
+        }
+        try {
+            return source.newestApproved(skill)
+                    .map(content -> DiagnosticSectionPin.available(skill, content))
+                    .orElseGet(() -> DiagnosticSectionPin.unavailable(skill,
+                            "Không có nội dung đã duyệt cho kỹ năng này."));
+        } catch (RuntimeException ignored) {
+            return DiagnosticSectionPin.unavailable(skill,
+                    "Không có nội dung đã duyệt cho kỹ năng này.");
+        }
     }
 }

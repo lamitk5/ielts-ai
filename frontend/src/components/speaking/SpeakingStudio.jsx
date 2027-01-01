@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BookmarkPlus, Check, Sparkles } from 'lucide-react'
 import Button from '../common/Button'
 import { assessSpeaking } from '../../features/speaking/speakingAssessmentApi'
+import { createVocabularyItem } from '../../services/vocabularyApi'
 
 const LIMITS = {
   PART_1: { prep: 0, speak: 45, label: 'Part 1' },
@@ -36,6 +38,64 @@ function clock(total) {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+function buildTranscriptSegments(transcript, grammarHighlights, fillerHighlights) {
+  const text = String(transcript ?? '')
+  if (!text) return []
+  const spans = []
+  if (Array.isArray(grammarHighlights)) {
+    grammarHighlights.forEach((item, idx) => {
+      let from = Number(item?.fromPos)
+      let to = Number(item?.toPos)
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from || to > text.length) {
+        if (item?.matchedText) {
+          const pos = text.indexOf(item.matchedText)
+          if (pos >= 0) {
+            from = pos
+            to = pos + item.matchedText.length
+          }
+        }
+      }
+      if (Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to <= text.length) {
+        spans.push({ type: 'grammar', from, to, item, id: `g-${idx}` })
+      }
+    })
+  }
+  if (Array.isArray(fillerHighlights)) {
+    fillerHighlights.forEach((item, idx) => {
+      let from = Number(item?.fromPos)
+      let to = Number(item?.toPos)
+      if (!Number.isFinite(from) || !Number.isFinite(to) || from < 0 || to <= from || to > text.length) {
+        if (item?.word) {
+          const pos = text.toLowerCase().indexOf(String(item.word).toLowerCase())
+          if (pos >= 0) {
+            from = pos
+            to = pos + String(item.word).length
+          }
+        }
+      }
+      if (Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to > from && to <= text.length) {
+        spans.push({ type: 'filler', from, to, item, id: `f-${idx}` })
+      }
+    })
+  }
+  if (spans.length === 0) return []
+  spans.sort((a, b) => a.from - b.from || (a.type === 'grammar' ? -1 : 1))
+  const segments = []
+  let cursor = 0
+  for (const span of spans) {
+    if (span.from < cursor) continue
+    if (span.from > cursor) {
+      segments.push({ type: 'text', text: text.slice(cursor, span.from) })
+    }
+    segments.push({ ...span, text: text.slice(span.from, span.to) })
+    cursor = span.to
+  }
+  if (cursor < text.length) {
+    segments.push({ type: 'text', text: text.slice(cursor) })
+  }
+  return segments
+}
+
 export default function SpeakingStudio({ question, format, onNext, isLast, onAssessed }) {
   const part = speakingPart(question, format)
   const limits = LIMITS[part]
@@ -49,6 +109,9 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [selectedGrammar, setSelectedGrammar] = useState(null)
+  const [savedVocab, setSavedVocab] = useState({})
+  const [savingVocab, setSavingVocab] = useState({})
   const recorder = useRef(null)
   const chunks = useRef([])
   const streamRef = useRef(null)
@@ -215,6 +278,49 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
   const cueCard = part === 'PART_2' ? parseCueCard(question.prompt) : { title: question.prompt, bullets: [] }
   const nextFix = (result?.contentNotes ?? []).find((note) => note.includes('thiếu') || note.includes('ngắn') || note.includes('lý do') || note.includes('lạc đề'))
 
+  const transcriptSegments = useMemo(
+    () => buildTranscriptSegments(result?.transcript, result?.inlineGrammarHighlights, result?.fillerHighlights),
+    [result?.transcript, result?.inlineGrammarHighlights, result?.fillerHighlights],
+  )
+
+  const speakingRubric = useMemo(() => {
+    if (!result || result.contentBand == null) return []
+    const pronBand = result.pronunciationDetails?.pronunciationBandEstimate
+    const pronFallback = result.pronunciationDetails?.accuracyScore ?? result.pronunciation?.prosodyReference
+    return [
+      { key: 'fc', label: 'Fluency and Coherence', sub: 'Trôi chảy & mạch lạc', band: result.fluencyAndCoherence },
+      { key: 'lr', label: 'Lexical Resource', sub: 'Vốn từ & diễn đạt tự nhiên', band: result.lexicalResource },
+      { key: 'gra', label: 'Grammatical Range and Accuracy', sub: 'Đa dạng & chuẩn ngữ pháp', band: result.grammaticalRangeAndAccuracy },
+      {
+        key: 'pron',
+        label: 'Pronunciation & Prosody',
+        sub: 'Phát âm & ngữ điệu',
+        band: pronBand != null ? pronBand : null,
+        score100: pronBand == null && pronFallback != null ? Math.round(pronFallback) : null,
+      },
+    ]
+  }, [result])
+
+  async function handleSaveSpeakingUpgrade(item) {
+    const key = item.upgrade || item.original
+    if (!key || savedVocab[key] || savingVocab[key]) return
+    setSavingVocab((prev) => ({ ...prev, [key]: true }))
+    try {
+      await createVocabularyItem({
+        word: item.upgrade,
+        meaning: item.vietnameseNote || `Cách nói tự nhiên Band 8 thay cho "${item.original}"`,
+        exampleSentence: item.original ? `Nâng cấp câu nói từ: "${item.original}"` : '',
+        source: 'SPEAKING_UPGRADE',
+        status: 'NEW',
+      })
+      setSavedVocab((prev) => ({ ...prev, [key]: true }))
+    } catch {
+      // Allow retry
+    } finally {
+      setSavingVocab((prev) => ({ ...prev, [key]: false }))
+    }
+  }
+
   return (
     <div className="speaking-studio speaking-room-single-column-safe">
       <p className="speaking-studio-examiner">Én · giám khảo trên màn hình</p>
@@ -279,10 +385,25 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
       {error ? <p role="alert">{error}</p> : null}
 
       {result ? (
-        <div className="speaking-studio-scores">
-          <section aria-label="Band nội dung ước lượng">
-            <h3 className="font-display">Nội dung ước lượng</h3>
-            <p>{result.disclaimer}</p>
+        <div className="speaking-coach-report">
+          <section className="speaking-coach-section" aria-label="Band nội dung ước lượng">
+            <div className="speaking-coach-header">
+              <div>
+                <h3 className="font-display">Nội dung ước lượng</h3>
+                <p className="speaking-coach-disclaimer">{result.disclaimer}</p>
+              </div>
+              {result.contentBand != null ? (
+                <div className="speaking-coach-badges">
+                  <strong className="speaking-coach-band">Band nội dung: {result.contentBand}</strong>
+                  {result.topicRelevanceScore != null ? (
+                    <span className="skill-lobby-meta-pill">
+                      Độ bám đề: {Math.round(result.topicRelevanceScore)}%
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+
             {result.contentBand == null ? (
               <p>
                 {result.status === 'STT_NOT_AVAILABLE'
@@ -290,124 +411,263 @@ export default function SpeakingStudio({ question, format, onNext, isLast, onAss
                   : 'Chưa nghe được bài nói nên không có band nội dung.'}
               </p>
             ) : (
-              <ul>
-                <li>Band nội dung: {result.contentBand}</li>
-                <li>Fluency and Coherence: {result.fluencyAndCoherence}</li>
-                <li>Lexical Resource: {result.lexicalResource}</li>
-                <li>Grammatical Range and Accuracy: {result.grammaticalRangeAndAccuracy}</li>
-                {result.topicRelevanceScore == null ? null : (
-                  <li>Độ bám đề (Topic Relevance): {Math.round(result.topicRelevanceScore)}%</li>
-                )}
-              </ul>
+              <div className="speaking-scorecard-grid rubric-scorecard-grid">
+                {speakingRubric.map((item) => {
+                  const pct = item.band != null
+                    ? Math.max(8, Math.min(100, Math.round((Number(item.band) / 9) * 100)))
+                    : item.score100 != null
+                      ? Math.max(8, Math.min(100, item.score100))
+                      : 0
+                  return (
+                    <div key={item.key} className="rubric-card">
+                      <div className="rubric-card-head">
+                        <div>
+                          <strong className="rubric-card-title">{item.label}</strong>
+                          <span className="rubric-card-sub">{item.sub}</span>
+                        </div>
+                        <span className="rubric-band-badge">
+                          {item.band != null
+                            ? Number(item.band).toFixed(1)
+                            : item.score100 != null
+                              ? `${item.score100}/100`
+                              : '—'}
+                        </span>
+                      </div>
+                      <div className="rubric-bar-track" aria-hidden="true">
+                        <div className="rubric-bar-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             )}
-            {(result.contentNotes ?? []).map((note) => <p key={note}>{note}</p>)}
+
             {result.transcript ? (
-              <p lang="en"><strong>Máy nghe được:</strong> {result.transcript}</p>
-            ) : null}
-            {result.grammar ? (
-              <div aria-label="Chi tiết ngữ pháp cục bộ">
-                <p>
-                  <strong>Ngữ pháp (LanguageTool offline):</strong> độ chính xác ~{Math.round(result.grammar.accuracyScore)}% ({result.grammar.errorCount} lỗi)
-                </p>
-                {result.grammar.issues?.length ? (
-                  <ul>
-                    {result.grammar.issues.map((issue, idx) => (
-                      <li key={`${issue.ruleId}-${idx}`}>
-                        <strong lang="en">{issue.snippet || issue.category}</strong>: {issue.message}
-                        {issue.suggestions?.length ? ` → Gợi ý: ${issue.suggestions.join(', ')}` : ''}
-                      </li>
-                    ))}
-                  </ul>
+              <div className="speaking-annotated-wrap">
+                <div className="speaking-annotated-head">
+                  <strong>Máy nghe được (Transcript có chú thích):</strong>
+                  <div className="speaking-legend">
+                    <span className="inline-error-mark">Lỗi ngữ pháp</span>
+                    <span className="inline-filler-mark">Từ đệm (um/uh/like)</span>
+                  </div>
+                </div>
+                {transcriptSegments.length > 0 ? (
+                  <div className="annotated-essay-box" lang="en">
+                    {transcriptSegments.map((seg, idx) => {
+                      if (seg.type === 'grammar') {
+                        return (
+                          <mark
+                            key={seg.id || idx}
+                            role="button"
+                            tabIndex={0}
+                            className="inline-error-mark"
+                            title={seg.item?.message}
+                            onClick={() => setSelectedGrammar(seg.item)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                setSelectedGrammar(seg.item)
+                              }
+                            }}
+                          >
+                            {seg.text}
+                          </mark>
+                        )
+                      }
+                      if (seg.type === 'filler') {
+                        return (
+                          <mark
+                            key={seg.id || idx}
+                            className="inline-filler-mark"
+                            title="Từ đệm làm giảm điểm Fluency — hãy thay bằng từ nối tự nhiên"
+                          >
+                            {seg.text}
+                          </mark>
+                        )
+                      }
+                      return <span key={`t-${idx}`}>{seg.text}</span>
+                    })}
+                  </div>
+                ) : (
+                  <p className="annotated-essay-box" lang="en">{result.transcript}</p>
+                )}
+
+                {selectedGrammar ? (
+                  <div className="speaking-grammar-detail">
+                    <strong>{selectedGrammar.matchedText}</strong>
+                    {selectedGrammar.replacement ? <span> → <ins>{selectedGrammar.replacement}</ins></span> : null}
+                    <p style={{ margin: '0.25rem 0 0' }}>{selectedGrammar.message}</p>
+                  </div>
                 ) : null}
               </div>
             ) : null}
-            {result.delivery ? (
-              <ul aria-label="Số đo nhịp nói">
-                {result.delivery.wordsPerMinute == null ? null : <li>Tốc độ: {Math.round(result.delivery.wordsPerMinute)} từ/phút</li>}
-                <li>Quãng dừng từ 0,7 giây: {result.delivery.pauseCount}</li>
-                <li>Từ đệm (um, uh): {result.delivery.fillerCount}</li>
-                {result.delivery.unclearWords?.length ? <li>Từ máy nghe chưa chắc: {result.delivery.unclearWords.join(', ')}</li> : null}
-              </ul>
-            ) : null}
-            <p>{nextFix || 'Lần sau hãy nói đủ ý của đề và thêm một lý do.'}</p>
-          </section>
-          {result.pronunciationDetails?.status === 'READY' ? (
-            <section aria-label="Ngữ âm và ngữ điệu ước lượng">
-              <h3 className="font-display">Ngữ âm &amp; Ngữ điệu ước lượng</h3>
-              <p>{result.pronunciationDetails.note}</p>
-              <ul>
-                {result.pronunciationDetails.pronunciationBandEstimate == null ? null : (
-                  <li><strong>Band Pronunciation (ước lượng):</strong> {result.pronunciationDetails.pronunciationBandEstimate}</li>
-                )}
-                {result.pronunciationDetails.accuracyScore == null ? null : (
-                  <li>Độ rõ âm vị: {Math.round(result.pronunciationDetails.accuracyScore)}/100</li>
-                )}
-                {result.pronunciationDetails.prosodyScore == null ? null : (
-                  <li>Ngữ điệu &amp; trọng âm (Prosody): {Math.round(result.pronunciationDetails.prosodyScore)}/100</li>
-                )}
-                {result.pronunciationDetails.pitchRangeSemitones == null ? null : (
-                  <li>
-                    Biên độ cao độ (Pitch): {result.pronunciationDetails.pitchRangeSemitones} bán cung
-                    {result.pronunciationDetails.monotone ? ' (hơi đều giọng)' : ''}
-                  </li>
-                )}
-                {result.pronunciationDetails.intensityRangeDb == null ? null : (
-                  <li>Tương phản trọng âm: {result.pronunciationDetails.intensityRangeDb} dB</li>
-                )}
-              </ul>
-              {(result.pronunciationDetails.notes ?? []).map((line) => <p key={line}>{line}</p>)}
-              {result.pronunciationDetails.wordIssues?.length ? (
-                <ul aria-label="Từ cần kiểm tra phát âm">
-                  {result.pronunciationDetails.wordIssues.map((item, idx) => (
-                    <li key={`${item.word}-${idx}`}>
-                      {item.word ? <strong lang="en">{item.word}</strong> : null}
-                      {item.expectedIpa ? <span lang="en"> {item.expectedIpa}</span> : null}
-                      {item.heardIpa ? <span lang="en"> (nghe như {item.heardIpa})</span> : null}
-                      {item.issue ? `: ${item.issue}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {result.pronunciationDetails.wordPitches?.length ? (
-                <div aria-label="Cao độ và trọng âm từng từ">
-                  <p><strong>Nhấn trọng âm / Cao độ từng từ (so với giọng nền của bạn):</strong></p>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.35rem' }}>
-                    {result.pronunciationDetails.wordPitches.map((wp, idx) => {
-                      const arrow = wp.stressLevel === 'HIGH' ? '↗' : wp.stressLevel === 'LOW' ? '↘' : '→'
-                      const border = wp.stressLevel === 'HIGH' ? 'var(--gold, #cfae67)' : 'var(--border, rgba(229,201,130,0.16))'
-                      return (
-                        <span
-                          key={`${wp.word}-${idx}`}
-                          lang="en"
-                          title={`${wp.pitchHz} Hz (${wp.relativeSemitones >= 0 ? '+' : ''}${wp.relativeSemitones} bán cung)`}
-                          style={{
-                            padding: '0.15rem 0.45rem',
-                            borderRadius: '0.4rem',
-                            border: `1px solid ${border}`,
-                            fontSize: '0.82rem',
-                          }}
-                        >
-                          {wp.word} {arrow}
-                        </span>
-                      )
-                    })}
-                  </div>
+
+            {Array.isArray(result.lexicalUpgrades) && result.lexicalUpgrades.length > 0 ? (
+              <div className="speaking-upgrades-wrap">
+                <h4 className="speaking-subhead">
+                  <Sparkles size={15} aria-hidden="true" /> Nâng cấp cách diễn đạt Band 6 → Band 8
+                </h4>
+                <div className="lexical-upgrade-grid">
+                  {result.lexicalUpgrades.map((item, idx) => {
+                    const key = item.upgrade || item.original || String(idx)
+                    const isSaved = Boolean(savedVocab[key])
+                    const isSaving = Boolean(savingVocab[key])
+                    return (
+                      <div key={key} className="lexical-upgrade-card">
+                        <div className="lexical-upgrade-top">
+                          <span className="lexical-upgrade-pair" lang="en">
+                            {item.original ? <del className="lexical-original">{item.original}</del> : null}
+                            {item.original ? <span aria-hidden="true"> → </span> : null}
+                            <strong className="lexical-target">{item.upgrade}</strong>
+                          </span>
+                          <span className="skill-lobby-meta-pill">{item.bandLevel || 'Band 8.0'}</span>
+                        </div>
+                        {item.vietnameseNote ? <p className="lexical-upgrade-note">{item.vietnameseNote}</p> : null}
+                        <div className="lexical-upgrade-actions">
+                          <button
+                            type="button"
+                            className="button button-secondary button-sm"
+                            disabled={isSaved || isSaving}
+                            onClick={() => handleSaveSpeakingUpgrade(item)}
+                          >
+                            {isSaved ? <Check size={13} aria-hidden="true" /> : <BookmarkPlus size={13} aria-hidden="true" />}
+                            <span>{isSaved ? 'Đã lưu ✓' : isSaving ? 'Đang lưu…' : 'Lưu từ vựng'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
+              </div>
+            ) : null}
+
+            {result.modelAnswer?.answer ? (
+              <details className="speaking-model-answer">
+                <summary>
+                  {result.modelAnswer.bandLabel || 'Gợi ý trả lời Band 8.0'} &amp; Mẹo giám khảo
+                </summary>
+                <div className="speaking-model-body">
+                  <p className="speaking-model-text" lang="en">{result.modelAnswer.answer}</p>
+                  {Array.isArray(result.modelAnswer.examinerTips) && result.modelAnswer.examinerTips.length > 0 ? (
+                    <ul className="speaking-model-tips">
+                      {result.modelAnswer.examinerTips.map((tip) => <li key={tip}>{tip}</li>)}
+                    </ul>
+                  ) : null}
+                </div>
+              </details>
+            ) : null}
+
+            <div className="speaking-studio-scores">
+              <section aria-label="Chi tiết nhận xét và nhịp nói">
+                <h4 className="font-display">Nhận xét &amp; Nhịp nói</h4>
+                {(result.contentNotes ?? []).map((note) => <p key={note}>{note}</p>)}
+                {result.grammar ? (
+                  <div aria-label="Chi tiết ngữ pháp cục bộ">
+                    <p>
+                      <strong>Ngữ pháp (LanguageTool offline):</strong> độ chính xác ~{Math.round(result.grammar.accuracyScore)}% ({result.grammar.errorCount} lỗi)
+                    </p>
+                    {result.grammar.issues?.length ? (
+                      <ul>
+                        {result.grammar.issues.map((issue, idx) => (
+                          <li key={`${issue.ruleId}-${idx}`}>
+                            <strong lang="en">{issue.snippet || issue.category}</strong>: {issue.message}
+                            {issue.suggestions?.length ? ` → Gợi ý: ${issue.suggestions.join(', ')}` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+                {result.delivery ? (
+                  <ul aria-label="Số đo nhịp nói">
+                    {result.delivery.wordsPerMinute == null ? null : <li>Tốc độ: {Math.round(result.delivery.wordsPerMinute)} từ/phút</li>}
+                    <li>Quãng dừng từ 0,7 giây: {result.delivery.pauseCount}</li>
+                    <li>Từ đệm (um, uh): {result.delivery.fillerCount}</li>
+                    {result.delivery.unclearWords?.length ? <li>Từ máy nghe chưa chắc: {result.delivery.unclearWords.join(', ')}</li> : null}
+                  </ul>
+                ) : null}
+                <p><strong>Bước cải thiện tiếp theo:</strong> {nextFix || 'Lần sau hãy nói đủ ý của đề và thêm một lý do cụ thể.'}</p>
+              </section>
+
+              {result.pronunciationDetails?.status === 'READY' ? (
+                <section aria-label="Ngữ âm và ngữ điệu ước lượng">
+                  <h4 className="font-display">Ngữ âm &amp; Ngữ điệu ước lượng</h4>
+                  <p>{result.pronunciationDetails.note}</p>
+                  <ul>
+                    {result.pronunciationDetails.pronunciationBandEstimate == null ? null : (
+                      <li><strong>Band Pronunciation (ước lượng):</strong> {result.pronunciationDetails.pronunciationBandEstimate}</li>
+                    )}
+                    {result.pronunciationDetails.accuracyScore == null ? null : (
+                      <li>Độ rõ âm vị: {Math.round(result.pronunciationDetails.accuracyScore)}/100</li>
+                    )}
+                    {result.pronunciationDetails.prosodyScore == null ? null : (
+                      <li>Ngữ điệu &amp; trọng âm (Prosody): {Math.round(result.pronunciationDetails.prosodyScore)}/100</li>
+                    )}
+                    {result.pronunciationDetails.pitchRangeSemitones == null ? null : (
+                      <li>
+                        Biên độ cao độ (Pitch): {result.pronunciationDetails.pitchRangeSemitones} bán cung
+                        {result.pronunciationDetails.monotone ? ' (hơi đều giọng)' : ''}
+                      </li>
+                    )}
+                    {result.pronunciationDetails.intensityRangeDb == null ? null : (
+                      <li>Tương phản trọng âm: {result.pronunciationDetails.intensityRangeDb} dB</li>
+                    )}
+                  </ul>
+                  {(result.pronunciationDetails.notes ?? []).map((line) => <p key={line}>{line}</p>)}
+                  {result.pronunciationDetails.wordIssues?.length ? (
+                    <ul aria-label="Từ cần kiểm tra phát âm">
+                      {result.pronunciationDetails.wordIssues.map((item, idx) => (
+                        <li key={`${item.word}-${idx}`}>
+                          {item.word ? <strong lang="en">{item.word}</strong> : null}
+                          {item.expectedIpa ? <span lang="en"> {item.expectedIpa}</span> : null}
+                          {item.heardIpa ? <span lang="en"> (nghe như {item.heardIpa})</span> : null}
+                          {item.issue ? `: ${item.issue}` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {result.pronunciationDetails.wordPitches?.length ? (
+                    <div aria-label="Cao độ và trọng âm từng từ">
+                      <p><strong>Nhấn trọng âm / Cao độ từng từ:</strong></p>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.35rem' }}>
+                        {result.pronunciationDetails.wordPitches.map((wp, idx) => {
+                          const arrow = wp.stressLevel === 'HIGH' ? '↗' : wp.stressLevel === 'LOW' ? '↘' : '→'
+                          const border = wp.stressLevel === 'HIGH' ? 'var(--gold, #cfae67)' : 'var(--border, rgba(229,201,130,0.16))'
+                          return (
+                            <span
+                              key={`${wp.word}-${idx}`}
+                              lang="en"
+                              title={`${wp.pitchHz} Hz (${wp.relativeSemitones >= 0 ? '+' : ''}${wp.relativeSemitones} bán cung)`}
+                              style={{
+                                padding: '0.15rem 0.45rem',
+                                borderRadius: '0.4rem',
+                                border: `1px solid ${border}`,
+                                fontSize: '0.82rem',
+                              }}
+                            >
+                              {wp.word} {arrow}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ) : null}
+                  {result.pronunciationDetails.phonemeEngine ? (
+                    <p>Bộ phân tích: {result.pronunciationDetails.phonemeEngine}</p>
+                  ) : null}
+                </section>
+              ) : result.pronunciation?.status === 'READY' ? (
+                <section aria-label="Ngữ điệu tham khảo">
+                  <h4 className="font-display">Ngữ điệu tham khảo</h4>
+                  <p>{result.pronunciation.note}</p>
+                  {result.pronunciation.prosodyReference == null ? null : (
+                    <p>Prosody: {result.pronunciation.prosodyReference}/100. Không cộng vào band nội dung.</p>
+                  )}
+                  {(result.pronunciation.corrections ?? []).map((line) => <p key={line}>{line}</p>)}
+                </section>
               ) : null}
-              {result.pronunciationDetails.phonemeEngine ? (
-                <p>Bộ phân tích: {result.pronunciationDetails.phonemeEngine}</p>
-              ) : null}
-            </section>
-          ) : result.pronunciation?.status === 'READY' ? (
-            <section aria-label="Ngữ điệu tham khảo">
-              <h3 className="font-display">Ngữ điệu tham khảo</h3>
-              <p>{result.pronunciation.note}</p>
-              {result.pronunciation.prosodyReference == null ? null : (
-                <p>Prosody: {result.pronunciation.prosodyReference}/100. Không cộng vào band nội dung.</p>
-              )}
-              {(result.pronunciation.corrections ?? []).map((line) => <p key={line}>{line}</p>)}
-            </section>
-          ) : null}
+            </div>
+          </section>
         </div>
       ) : null}
     </div>

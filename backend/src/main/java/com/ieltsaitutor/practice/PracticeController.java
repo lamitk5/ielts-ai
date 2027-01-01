@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ieltsaitutor.auth.AuthInterceptor;
 import com.ieltsaitutor.auth.AuthPrincipal;
+import com.ieltsaitutor.practice.attempt.AttemptStatus;
 import com.ieltsaitutor.practice.attempt.PracticeAttempt;
 
 @RestController
@@ -44,7 +45,10 @@ public class PracticeController {
         Object principal = httpRequest.getAttribute(AuthInterceptor.PRINCIPAL_ATTRIBUTE);
         if (!(principal instanceof AuthPrincipal authenticated)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Đăng nhập để tiếp tục.");
         PracticeAttemptResult result = service.submit(skill, request.setId(), request.answers(), authenticated.userId());
-        return new AttemptResponse(result.attemptId(), result.score(), result.total());
+        List<AttemptReviewItem> review = result.review() == null
+                ? List.of()
+                : result.review().stream().map(AttemptReviewItem::from).toList();
+        return new AttemptResponse(result.attemptId(), result.score(), result.total(), review);
     }
 
     @PostMapping("/{skill}/attempts/start")
@@ -73,7 +77,7 @@ public class PracticeController {
         PracticeAttempt attempt = "reading".equalsIgnoreCase(skill)
                 ? service.submitReadingAttempt(principal.userId(), attemptId, request.answers(), request.idempotencyKey())
                 : service.submitListeningAttempt(principal.userId(), attemptId, request.answers(), request.idempotencyKey());
-        return ReadingAttemptResponse.from(attempt);
+        return toDurableResponseWithReview(attempt);
     }
 
     @GetMapping("/{skill}/attempts/{attemptId}/result")
@@ -83,7 +87,18 @@ public class PracticeController {
         PracticeAttempt attempt = "reading".equalsIgnoreCase(skill)
                 ? service.readingResult(principal.userId(), attemptId)
                 : service.listeningResult(principal.userId(), attemptId);
-        return ReadingAttemptResponse.from(attempt);
+        return toDurableResponseWithReview(attempt);
+    }
+
+    private ReadingAttemptResponse toDurableResponseWithReview(PracticeAttempt attempt) {
+        if (attempt == null || attempt.status() != AttemptStatus.SUBMITTED) {
+            return ReadingAttemptResponse.from(attempt);
+        }
+        List<PracticeReview> reviews = service.reviewForAttempt(attempt);
+        List<AttemptReviewItem> items = reviews == null
+                ? List.of()
+                : reviews.stream().map(AttemptReviewItem::from).toList();
+        return ReadingAttemptResponse.from(attempt, items);
     }
 
     private void ensureObjectiveSkill(String skill) {
@@ -99,25 +114,83 @@ public class PracticeController {
     }
 
     public record AttemptRequest(String setId, Map<String, String> answers) {}
-    public record AttemptResponse(UUID attemptId, int score, int total) {}
-    public record StartRequest(String setId, String idempotencyKey) {}
-    public record AnswersRequest(Map<String, String> answers) {}
-    public record DurableSubmitRequest(Map<String, String> answers, String idempotencyKey) {}
-    public record ReadingAttemptResponse(UUID id, String practiceId, String practiceVersion, String skill, String status,
-            Map<String, String> answers, Integer score, Integer total, java.time.Instant startedAt,
-            java.time.Instant submittedAt, String resultPayload) {
-        static ReadingAttemptResponse from(PracticeAttempt attempt) {
-            return new ReadingAttemptResponse(attempt.id(), attempt.practiceId(), attempt.practiceVersion(), attempt.skill(),
-                    attempt.status().name(), attempt.answers(), attempt.score(), attempt.total(), attempt.startedAt(),
-                    attempt.submittedAt(), attempt.resultPayload());
+
+    public record AttemptReviewItem(
+            String questionId,
+            String prompt,
+            String selected,
+            String answerKey,
+            boolean correct,
+            String explanation,
+            String evidenceQuote,
+            String questionType) {
+        static AttemptReviewItem from(PracticeReview review) {
+            return new AttemptReviewItem(
+                    review.questionId(),
+                    review.prompt(),
+                    review.selectedAnswer(),
+                    review.correctAnswer(),
+                    review.correct(),
+                    review.explanation(),
+                    review.evidenceQuote(),
+                    review.questionType());
         }
     }
 
-    public record PracticeSetView(String id, String skill, String title, String description, List<QuestionView> questions, PassageView passage) {
-        static PracticeSetView from(PracticeSet set) { return new PracticeSetView(set.id(), set.skill(), set.title(), set.description(),
-                set.questions().stream().map(question -> new QuestionView(question.id(), question.prompt(), question.options())).toList(),
-                set.passage() == null ? null : new PassageView(set.passage().title(),
-                        set.passage().paragraphs().stream().map(paragraph -> new ParagraphView(paragraph.id(), paragraph.text())).toList())); }
+    public record AttemptResponse(UUID attemptId, int score, int total, List<AttemptReviewItem> review) {
+        public AttemptResponse {
+            review = review == null ? List.of() : List.copyOf(review);
+        }
+
+        public AttemptResponse(UUID attemptId, int score, int total) {
+            this(attemptId, score, total, List.of());
+        }
+    }
+
+    public record StartRequest(String setId, String idempotencyKey) {}
+    public record AnswersRequest(Map<String, String> answers) {}
+    public record DurableSubmitRequest(Map<String, String> answers, String idempotencyKey) {}
+
+    public record ReadingAttemptResponse(
+            UUID id, String practiceId, String practiceVersion, String skill, String status,
+            Map<String, String> answers, Integer score, Integer total, java.time.Instant startedAt,
+            java.time.Instant submittedAt, String resultPayload, List<AttemptReviewItem> review) {
+        public ReadingAttemptResponse {
+            review = review == null ? List.of() : List.copyOf(review);
+        }
+
+        static ReadingAttemptResponse from(PracticeAttempt attempt) {
+            return from(attempt, List.of());
+        }
+
+        static ReadingAttemptResponse from(PracticeAttempt attempt, List<AttemptReviewItem> review) {
+            return new ReadingAttemptResponse(attempt.id(), attempt.practiceId(), attempt.practiceVersion(), attempt.skill(),
+                    attempt.status().name(), attempt.answers(), attempt.score(), attempt.total(), attempt.startedAt(),
+                    attempt.submittedAt(), attempt.resultPayload(), review);
+        }
+    }
+
+    public record PracticeSetView(
+            String id,
+            String skill,
+            String title,
+            String description,
+            List<QuestionView> questions,
+            PassageView passage,
+            String audioUrl,
+            List<PracticeAttachment> attachments) {
+        static PracticeSetView from(PracticeSet set) {
+            return new PracticeSetView(
+                    set.id(),
+                    set.skill(),
+                    set.title(),
+                    set.description(),
+                    set.questions().stream().map(question -> new QuestionView(question.id(), question.prompt(), question.options())).toList(),
+                    set.passage() == null ? null : new PassageView(set.passage().title(),
+                            set.passage().paragraphs().stream().map(paragraph -> new ParagraphView(paragraph.id(), paragraph.text())).toList()),
+                    set.audioUrl(),
+                    set.attachments());
+        }
     }
 
     public record QuestionView(String id, String prompt, List<String> options) {}

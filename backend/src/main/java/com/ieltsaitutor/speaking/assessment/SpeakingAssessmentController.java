@@ -2,6 +2,7 @@ package com.ieltsaitutor.speaking.assessment;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -18,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ieltsaitutor.auth.AuthInterceptor;
 import com.ieltsaitutor.auth.AuthPrincipal;
+import com.ieltsaitutor.security.SlidingWindowRateLimiter;
 import com.ieltsaitutor.speaking.SpeakingAudioValidator;
 import com.ieltsaitutor.speaking.SpeakingService;
 
@@ -27,6 +29,7 @@ public class SpeakingAssessmentController {
     private final SpeakingAssessmentService assessments;
     private final SpeakingAudioValidator validator;
     private final SpeakingService attempts;
+    private final SlidingWindowRateLimiter assessLimiter = new SlidingWindowRateLimiter(12, Duration.ofSeconds(60));
 
     public SpeakingAssessmentController(SpeakingAssessmentService assessments, SpeakingAudioValidator validator, SpeakingService attempts) {
         this.assessments = assessments;
@@ -45,6 +48,14 @@ public class SpeakingAssessmentController {
             @RequestParam(required = false) String promptId,
             @RequestParam(required = false) MultipartFile audio,
             HttpServletRequest request) throws IOException {
+        String key = (request != null && request.getAttribute(AuthInterceptor.PRINCIPAL_ATTRIBUTE) instanceof AuthPrincipal p)
+                ? "member:" + p.userId()
+                : "ip:" + SlidingWindowRateLimiter.clientIp(request);
+        SlidingWindowRateLimiter.Decision decision = assessLimiter.tryAcquire(key);
+        if (!decision.allowed()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Bạn đang gửi bài nói quá nhanh. Vui lòng thử lại sau " + decision.retryAfterSeconds() + " giây.");
+        }
         Path stored = null;
         try {
             if (audio != null && !audio.isEmpty()) {

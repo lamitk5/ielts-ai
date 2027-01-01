@@ -1,4 +1,5 @@
 import Button from '../common/Button'
+import './speaking-room.css'
 
 export function SpeakingTimer({
   secondsLeft = 0,
@@ -18,8 +19,14 @@ export function SpeakingTimer({
       ? 'Thời gian chuẩn bị (Part 2)'
       : 'Thời gian luyện nói'
 
+  const urgencyClass = isRunning && boundedSeconds <= 10
+    ? ' is-danger'
+    : isRunning && boundedSeconds <= 20
+      ? ' is-warn'
+      : ''
+
   return (
-    <div className="speaking-timer-widget speaking-timer-editorial" role="timer" aria-label={modeLabel} aria-live="off">
+    <div className={`speaking-timer-widget speaking-timer-editorial${urgencyClass}`} role="timer" aria-label={modeLabel} aria-live="off">
       <div className="speaking-timer-header">
         <span className="speaking-timer-kicker">{modeLabel}</span>
         <strong className="speaking-timer-digits font-display">{formattedTime}</strong>

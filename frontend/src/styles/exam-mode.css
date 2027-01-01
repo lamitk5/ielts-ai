@@ -1,0 +1,302 @@
+/* ==========================================================================
+   Exam Mode Shell Overrides (:root[data-exam-mode='true'])
+   Applies ONLY on active exam room routes; non-exam routes are untouched.
+   ========================================================================== */
+
+:root[data-exam-mode='true'] {
+  --exam-shell-offset: 48px;
+  --exam-bg: #f4efe6;
+  --exam-paper: #fffdf8;
+  --exam-ink: #1a2433;
+  --exam-muted: #5b6472;
+  --exam-line: #e3d9c6;
+  --exam-accent: #8a6420;
+  --exam-accent-soft: rgba(138, 100, 32, 0.1);
+  --exam-focus: #b8862f;
+  --exam-success: #1f7a55;
+  --exam-danger: #b4233c;
+  --exam-warn: #a35d00;
+}
+
+:root[data-exam-mode='true'][data-theme='dark'] {
+  --exam-bg: #0b1220;
+  --exam-paper: #111a2b;
+  --exam-ink: #eef2f7;
+  --exam-muted: #a7b1c2;
+  --exam-line: rgba(229, 201, 130, 0.18);
+  --exam-accent: #e5c982;
+  --exam-accent-soft: rgba(229, 201, 130, 0.12);
+  --exam-focus: #e5c982;
+  --exam-success: #7fd6b0;
+  --exam-danger: #f19aae;
+  --exam-warn: #f3c063;
+}
+
+:root[data-exam-mode='true'],
+:root[data-exam-mode='true'] body {
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--exam-bg);
+}
+
+:root[data-exam-mode='true'] .app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  background-color: var(--exam-bg);
+}
+
+/* Hide distracting global chrome during active exams */
+:root[data-exam-mode='true'] .site-footer,
+:root[data-exam-mode='true'] .ambient-golden-particles {
+  display: none !important;
+}
+
+/* Keep Én floating tutor available on practice rooms (Reading/Listening/Writing), hide on timed exam rooms */
+:root[data-exam-mode='true']:not([data-practice-room='true']) .ai-tutor-mascot-launcher,
+:root[data-exam-mode='true']:not([data-practice-room='true']) .ai-tutor-mascot-reminder,
+:root[data-exam-mode='true']:not([data-practice-room='true']) .tutor-panel-layer {
+  display: none !important;
+}
+
+/* Condense site header into a calm 48px exam shell bar */
+:root[data-exam-mode='true'] .site-header,
+:root[data-exam-mode='true'] .site-header.site-header-glass,
+:root[data-exam-mode='true'] .site-header.site-header-scrolled {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: 0 0 var(--exam-shell-offset, 48px);
+  height: var(--exam-shell-offset, 48px);
+  min-height: var(--exam-shell-offset, 48px);
+  max-height: var(--exam-shell-offset, 48px);
+  display: flex;
+  align-items: center;
+  padding: 0;
+  background-color: var(--exam-paper);
+  background-image: none;
+  border-bottom: 1px solid var(--exam-line);
+  box-shadow: 0 1px 0 var(--exam-line);
+  backdrop-filter: none;
+  overflow: hidden;
+}
+
+:root[data-exam-mode='true'] .site-nav {
+  width: 100%;
+  max-width: none;
+  height: var(--exam-shell-offset, 48px);
+  min-height: var(--exam-shell-offset, 48px);
+  margin: 0;
+  padding: 0 10.75rem 0 0.85rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+:root[data-exam-mode='true'] .brand {
+  min-height: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
+}
+
+:root[data-exam-mode='true'] .lumen-logo-mark {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+:root[data-exam-mode='true'] .lumen-logo-name {
+  font-size: 0.94rem;
+  color: var(--exam-accent);
+}
+
+:root[data-exam-mode='true'] .lumen-logo-subtitle {
+  display: none;
+}
+
+:root[data-exam-mode='true'] .menu-toggle,
+:root[data-exam-mode='true'] .nav-links,
+:root[data-exam-mode='true'] .nav-mobile-study-groups,
+:root[data-exam-mode='true'] .account-menu,
+:root[data-exam-mode='true'] .signin-link,
+:root[data-exam-mode='true'] .guest-mode-pill,
+:root[data-exam-mode='true'] .admin-nav-entry {
+  display: none !important;
+}
+
+:root[data-exam-mode='true'] .nav-content,
+:root[data-exam-mode='true'] .nav-content-open {
+  display: flex !important;
+  flex: 0 0 auto;
+  flex-basis: auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  width: auto;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+:root[data-exam-mode='true'] .nav-utilities {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  width: auto;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0.4rem;
+}
+
+:root[data-exam-mode='true'] .nav-settings {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+
+:root[data-exam-mode='true'] .theme-quick-toggle,
+:root[data-exam-mode='true'] .settings-trigger,
+:root[data-exam-mode='true'] .settings-trigger.settings-trigger-utility {
+  min-width: 40px;
+  min-height: 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 0.55rem;
+  border: 1px solid var(--exam-line);
+  background: var(--exam-bg);
+  color: var(--exam-ink);
+  cursor: pointer;
+}
+
+:root[data-exam-mode='true'] .theme-quick-toggle:hover,
+:root[data-exam-mode='true'] .settings-trigger:hover,
+:root[data-exam-mode='true'] .settings-trigger.settings-trigger-utility:hover {
+  border-color: var(--exam-accent);
+  background: var(--exam-accent-soft);
+  color: var(--exam-accent);
+}
+
+:root[data-exam-mode='true'] .theme-quick-toggle:focus-visible,
+:root[data-exam-mode='true'] .settings-trigger:focus-visible,
+:root[data-exam-mode='true'] .settings-trigger.settings-trigger-utility:focus-visible {
+  outline: 2px solid var(--exam-focus);
+  outline-offset: 2px;
+}
+
+/* Exit exam action anchored cleanly in the 48px shell bar */
+.exam-mode-exit-link {
+  position: fixed;
+  top: 4px;
+  right: 0.75rem;
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 0.8rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--exam-line);
+  background: var(--exam-bg);
+  color: var(--exam-ink);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.exam-mode-exit-link:hover {
+  border-color: var(--exam-accent);
+  background: var(--exam-accent-soft);
+  color: var(--exam-accent);
+}
+
+.exam-mode-exit-link:focus-visible {
+  outline: 2px solid var(--exam-focus);
+  outline-offset: 2px;
+}
+
+/* Remove page-main constraints so exam rooms own 100% of remaining viewport */
+:root[data-exam-mode='true'] .page-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: calc(100dvh - var(--exam-shell-offset, 48px));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+:root[data-exam-mode='true'] .page-main > * {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 480px) {
+  :root[data-exam-mode='true'] .site-nav {
+    padding: 0 8.55rem 0 0.55rem;
+    gap: 0.35rem;
+  }
+
+  :root[data-exam-mode='true'] .lumen-logo-mark {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+
+  :root[data-exam-mode='true'] .lumen-logo-name {
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+  }
+
+  :root[data-exam-mode='true'] .nav-utilities {
+    gap: 0.3rem;
+  }
+
+  .exam-mode-exit-link {
+    right: 0.5rem;
+    padding: 0 0.55rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-mode-exit-link {
+    transition: none;
+  }
+}
+
+:root[data-reduced-motion='true'] .exam-mode-exit-link {
+  transition: none;
+}

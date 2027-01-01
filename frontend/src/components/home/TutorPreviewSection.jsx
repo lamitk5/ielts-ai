@@ -1,33 +1,73 @@
+import { useState } from 'react'
+import { MessageSquareText, Sparkles } from 'lucide-react'
 import AnimatedSection from '../common/AnimatedSection'
-import GlassCard from '../common/GlassCard'
 import SectionTitle from '../common/SectionTitle'
 
-const previewPrompts = [
-  'Giải thích lỗi Writing của tôi',
-  'Vì sao đáp án Reading này sai?',
-  'Luyện Speaking Part 2',
+const previewConversations = [
+  {
+    prompt: 'Giải thích lỗi Writing của tôi',
+    reply: 'Câu mở đoạn lặp từ “important” — đổi sang “pivotal” để nâng Lexical Resource.',
+    tag: 'Writing Task 2',
+  },
+  {
+    prompt: 'Vì sao đáp án Reading này sai?',
+    reply: 'Đoạn B nói bản tóm tắt chính xác hơn, không nhắc tới tốc độ đọc nên D sai phạm vi.',
+    tag: 'Reading',
+  },
+  {
+    prompt: 'Luyện Speaking Part 2',
+    reply: 'Nêu thẳng địa điểm trong 10 giây đầu, kèm 1 kỷ niệm cụ thể rồi chốt cảm giác tập trung.',
+    tag: 'Speaking Part 2',
+  },
 ]
 
 function TutorPreviewSection() {
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const active = previewConversations[selectedIndex]
+
   return (
-    <AnimatedSection id="ai-tutor" className="tutor-preview-section" aria-label="Én">
+    <AnimatedSection id="ai-tutor" className="tutor-preview-section tutor-preview-studio" aria-label="Én">
       <div className="tutor-preview-inner">
-        <SectionTitle
-          eyebrow="TRỢ GIẢNG THEO NGỮ CẢNH"
-          title="Học sâu hơn với phản hồi đúng lúc"
-          description="Én giúp bạn hiểu vì sao một đáp án đúng, nhìn rõ lỗi trong bài viết và chuẩn bị tự tin hơn cho phần Speaking."
-        />
-        <GlassCard className="tutor-preview-card">
-          <div className="tutor-preview-orb" aria-hidden="true" />
-          <div className="tutor-preview-copy">
-            <p className="progress-card-kicker">SẴN SÀNG KHI BẠN CẦN</p>
-            <h3 className="font-display">Một người bạn học luôn nhớ ngữ cảnh bài luyện</h3>
-            <p>Hỏi ngắn, nhận gợi ý rõ ràng và tiếp tục luyện tập mà không rời khỏi mạch học.</p>
+        <div className="tutor-studio-grid">
+          <div className="tutor-studio-intro">
+            <SectionTitle
+              eyebrow="TRỢ GIẢNG ÉN"
+              title="Học sâu hơn với phản hồi đúng lúc"
+            />
+            <div className="tutor-prompt-picker" aria-label="Ví dụ câu hỏi cho Én">
+              {previewConversations.map((item, idx) => (
+                <button
+                  key={item.prompt}
+                  type="button"
+                  className={`tutor-prompt-option ${idx === selectedIndex ? 'is-active' : ''}`.trim()}
+                  onClick={() => setSelectedIndex(idx)}
+                >
+                  <MessageSquareText size={15} aria-hidden="true" />
+                  <span>{item.prompt}</span>
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="tutor-preview-prompts" aria-label="Ví dụ câu hỏi cho Én">
-            {previewPrompts.map((prompt) => <span key={prompt}>{prompt}</span>)}
+
+          <div className="tutor-preview-card tutor-studio-stage" aria-live="polite">
+            <div className="tutor-stage-head">
+              <span className="tutor-stage-tag">{active.tag}</span>
+            </div>
+
+            <div className="tutor-dialogue-user">
+              <span className="tutor-dialogue-role">Bạn hỏi</span>
+              <p>{active.prompt}</p>
+            </div>
+
+            <div className="tutor-dialogue-en">
+              <span className="tutor-dialogue-role">
+                <Sparkles size={12} aria-hidden="true" />
+                Én phân tích
+              </span>
+              <p>{active.reply}</p>
+            </div>
           </div>
-        </GlassCard>
+        </div>
       </div>
     </AnimatedSection>
   )

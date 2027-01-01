@@ -19,9 +19,21 @@ public class ApprovedDiagnosticContentSource implements DiagnosticContentSource 
 
     @Override
     public Optional<DiagnosticContentPin> newestApproved(Skill skill) {
-        return catalog.listActive(skill.name().toLowerCase()).stream()
-                .findFirst()
-                .map(ApprovedDiagnosticContentSource::toPin);
+        if (catalog == null || skill == null) {
+            return Optional.empty();
+        }
+        try {
+            var active = catalog.listActive(skill.name().toLowerCase(java.util.Locale.ROOT));
+            if (active == null || active.isEmpty()) {
+                return Optional.empty();
+            }
+            return active.stream()
+                    .map(ApprovedDiagnosticContentSource::toPin)
+                    .filter(java.util.Objects::nonNull)
+                    .findFirst();
+        } catch (RuntimeException ignored) {
+            return Optional.empty();
+        }
     }
 
     private static DiagnosticContentPin toPin(PracticePublication publication) {

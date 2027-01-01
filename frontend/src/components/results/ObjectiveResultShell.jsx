@@ -20,6 +20,7 @@ function ObjectiveResultShell({ result }) {
       <nav className="objective-result-actions" aria-label="Hành động sau kết quả">
         {graded && <Link className="button button-secondary" to={`/practice/${String(result.skill || 'reading').toLowerCase()}`}>Làm bài tương tự</Link>}
         {graded && <Link className="button button-ghost" to="/tutor">Hỏi Én về bài này</Link>}
+        {graded && <Link className="button button-ghost" to="/error-notebook">Xem sổ lỗi sai</Link>}
         <Link className="button button-ghost" to={`/practice/${String(result.skill || 'reading').toLowerCase()}`}>Quay về luyện tập</Link>
       </nav>
     </div>

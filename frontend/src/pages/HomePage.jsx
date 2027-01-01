@@ -4,6 +4,7 @@ import CTASection from '../components/home/CTASection'
 import ProgressOverviewSection from '../components/home/ProgressOverviewSection'
 import SkillsSection from '../components/home/SkillsSection'
 import TutorPreviewSection from '../components/home/TutorPreviewSection'
+import TeacherDeskSection from '../components/home/TeacherDeskSection'
 import FloatingTutor from '../components/tutor/FloatingTutor'
 import { guestDemo, memberDemo, skillCards } from '../data/homepageMockData'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -35,8 +36,9 @@ function HomePage() {
   const showMemberProgress = isMemberDemo || Boolean(intelligenceState?.progress)
 
   return (
-    <>
+    <div className="home-editorial-flow">
       <HeroSection homepageState={homepageState} />
+      <TeacherDeskSection skills={showMemberProgress ? (homepageState.skills || homepageState.progress || []) : []} />
       <SkillsSection skills={skillCards} />
       <ProgressOverviewSection
         isAuthenticated={showMemberProgress}
@@ -48,7 +50,7 @@ function HomePage() {
       <OnboardingEntry />
       <CTASection />
       <FloatingTutor />
-    </>
+    </div>
   )
 }
 

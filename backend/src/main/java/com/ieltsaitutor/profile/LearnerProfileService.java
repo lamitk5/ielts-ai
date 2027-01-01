@@ -3,10 +3,12 @@ package com.ieltsaitutor.profile;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.ieltsaitutor.auth.AuthException;
+import com.ieltsaitutor.auth.AuthSessionRepository;
 import com.ieltsaitutor.auth.AuthUser;
 import com.ieltsaitutor.auth.AuthUserRepository;
 import com.ieltsaitutor.auth.PasswordHasher;
@@ -21,16 +23,28 @@ public class LearnerProfileService {
     private final LearnerProfileRepository profileRepository;
     private final LearnerOnboardingService onboardingService;
     private final PasswordHasher passwordHasher;
+    private final AuthSessionRepository sessionRepository;
 
     public LearnerProfileService(
             AuthUserRepository users,
             LearnerProfileRepository profileRepository,
             LearnerOnboardingService onboardingService,
             PasswordHasher passwordHasher) {
+        this(users, profileRepository, onboardingService, passwordHasher, null);
+    }
+
+    @Autowired
+    public LearnerProfileService(
+            AuthUserRepository users,
+            LearnerProfileRepository profileRepository,
+            LearnerOnboardingService onboardingService,
+            PasswordHasher passwordHasher,
+            @Autowired(required = false) AuthSessionRepository sessionRepository) {
         this.users = users;
         this.profileRepository = profileRepository;
         this.onboardingService = onboardingService;
         this.passwordHasher = passwordHasher;
+        this.sessionRepository = sessionRepository;
     }
 
     public LearnerProfile getProfile(UUID userId) {
@@ -113,6 +127,9 @@ public class LearnerProfileService {
 
         String newHash = passwordHasher.hash(command.newPassword());
         profileRepository.updatePasswordHash(userId, newHash);
+        if (sessionRepository != null) {
+            sessionRepository.revokeAllForUser(userId, Instant.now());
+        }
     }
 
     private AuthUser requireUser(UUID userId) {

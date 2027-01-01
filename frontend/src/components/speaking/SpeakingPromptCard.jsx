@@ -1,4 +1,5 @@
 import GlassCard from '../common/GlassCard'
+import './speaking-room.css'
 
 export function SpeakingPromptCard({
   prompts = [],
@@ -10,7 +11,7 @@ export function SpeakingPromptCard({
   if (!prompt) return null
 
   return (
-    <GlassCard className="speaking-prompt-card">
+    <GlassCard className="speaking-prompt-card speaking-cue-card">
       <div className="speaking-prompt-toolbar">
         <label htmlFor="speaking-part-select" className="speaking-part-select-label">
           Phần thi

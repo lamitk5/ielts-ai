@@ -20,6 +20,10 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 @Service
 public class ContributedPaperBank {
+    static final int MAX_BANK_PAPERS = 200;
+    static final int MAX_SOURCE_CHARS = 25_000;
+    static final int MAX_QUESTIONS = 10;
+
     private final List<ContributedPaper> papers = new CopyOnWriteArrayList<>();
     private final Path storageFile;
     private final ObjectMapper mapper;
@@ -47,8 +51,12 @@ public class ContributedPaperBank {
             throw new IllegalArgumentException(ExamIntake.REJECTION);
         }
         String source = sourceOf(paper);
+        if (source.length() > MAX_SOURCE_CHARS) {
+            throw new IllegalArgumentException("Nội dung đề vượt quá giới hạn 25.000 ký tự.");
+        }
         ExamIntake.requireExam(source);
-        if (paper.exam().questions() == null || paper.exam().questions().isEmpty()) {
+        if (paper.exam().questions() == null || paper.exam().questions().isEmpty()
+                || paper.exam().questions().size() > MAX_QUESTIONS) {
             throw new IllegalArgumentException(ExamIntake.REJECTION);
         }
         for (PaperQuestion question : paper.exam().questions()) {
@@ -59,7 +67,11 @@ public class ContributedPaperBank {
                 throw new IllegalArgumentException(ExamIntake.REJECTION);
             }
         }
+        if (papers.size() >= MAX_BANK_PAPERS) {
+            papers.remove(0);
+        }
         String name = contributorName == null || contributorName.isBlank() ? "Người học" : contributorName.trim();
+        if (name.length() > 60) name = name.substring(0, 60);
         String id = contributorId == null || contributorId.isBlank() ? "anonymous" : contributorId;
         ContributedPaper saved = new ContributedPaper(UUID.randomUUID().toString(), id, name, paper, Instant.now());
         papers.add(saved);

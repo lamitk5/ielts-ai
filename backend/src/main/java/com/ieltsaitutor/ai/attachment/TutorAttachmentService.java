@@ -111,6 +111,13 @@ public class TutorAttachmentService {
             throw new AuthException("ATTACHMENT_SIZE_EXCEEDED", HttpStatus.BAD_REQUEST, "Dung lượng tệp vượt quá 10MB.");
         }
 
+        if (validator != null) {
+            TutorAttachmentValidationResult result = validator.validate(file);
+            if (!result.valid()) {
+                throw validationError(result);
+            }
+        }
+
         String originalFilename = file.getOriginalFilename();
         String extension = validateFilename(originalFilename);
         String contentType = file.getContentType();

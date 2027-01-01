@@ -1,0 +1,399 @@
+/* ==========================================================================
+   Speaking Room — Calm Academic Luxury Layout (Contract #59 & #63)
+   Fits examiner card, cue card, timer & record controls without scrolling
+   at 1280x720 and 390x844 in Light & Dark themes.
+   ========================================================================== */
+
+:root,
+:root[data-theme='light'],
+[data-theme='light'] {
+  --exam-bg: #f4efe6;
+  --exam-paper: #fffdf8;
+  --exam-ink: #1a2433;
+  --exam-muted: #5b6472;
+  --exam-line: #e3d9c6;
+  --exam-accent: #8a6420;
+  --exam-accent-soft: rgba(138, 100, 32, 0.10);
+  --exam-focus: #b8862f;
+  --exam-success: #1f7a55;
+  --exam-danger: #b4233c;
+  --exam-warn: #a35d00;
+  --exam-shadow: 0 1px 0 var(--exam-line), 0 14px 36px rgba(16, 24, 40, 0.07);
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  --exam-bg: #0b1220;
+  --exam-paper: #111a2b;
+  --exam-ink: #eef2f7;
+  --exam-muted: #a7b1c2;
+  --exam-line: rgba(229, 201, 130, 0.18);
+  --exam-accent: #e5c982;
+  --exam-accent-soft: rgba(229, 201, 130, 0.12);
+  --exam-focus: #e5c982;
+  --exam-success: #7fd6b0;
+  --exam-danger: #f19aae;
+  --exam-warn: #f3c063;
+  --exam-shadow: 0 1px 0 var(--exam-line), 0 14px 36px rgba(0, 0, 0, 0.34);
+}
+
+.speaking-room.speaking-room-editorial {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: min(100%, 68rem);
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  color: var(--exam-ink);
+}
+
+.speaking-room-stage.speaking-room-stage-editorial {
+  display: grid;
+  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.9rem;
+  background: var(--exam-paper);
+  border: 1px solid var(--exam-line);
+  box-shadow: var(--exam-shadow);
+}
+
+.speaking-examiner-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--exam-bg);
+  border: 1px solid var(--exam-line);
+}
+
+.speaking-examiner-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.speaking-examiner-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.speaking-examiner-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--exam-accent);
+}
+
+.speaking-examiner-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--exam-ink);
+}
+
+.speaking-examiner-card .speaking-orb-wrapper {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.speaking-examiner-card .speaking-orb-core {
+  width: 4rem;
+  height: 4rem;
+}
+
+.speaking-examiner-card .speaking-orb-inner {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.speaking-stage-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Timer Widget */
+.speaking-timer-widget.speaking-timer-editorial {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.65rem;
+  background: var(--exam-paper);
+  border: 1px solid var(--exam-line);
+}
+
+.speaking-timer-editorial .speaking-timer-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--exam-muted);
+}
+
+.speaking-timer-editorial .speaking-timer-digits {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--exam-accent);
+  line-height: 1.1;
+}
+
+.speaking-timer-editorial.is-warn {
+  border-color: var(--exam-warn);
+}
+
+.speaking-timer-editorial.is-warn .speaking-timer-digits {
+  color: var(--exam-warn);
+}
+
+.speaking-timer-editorial.is-danger {
+  border-color: var(--exam-danger);
+}
+
+.speaking-timer-editorial.is-danger .speaking-timer-digits {
+  color: var(--exam-danger);
+}
+
+.speaking-timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.speaking-timer-controls button,
+.speaking-local-controls button {
+  min-height: 2.5rem;
+}
+
+.speaking-local-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.speaking-room-editorial .local-visualizer.local-visualizer-editorial {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--exam-line);
+  background: var(--exam-paper);
+}
+
+.speaking-room-editorial .visualizer-bars {
+  height: 1.85rem;
+}
+
+.speaking-room-editorial .visualizer-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.74rem;
+  color: var(--exam-muted);
+}
+
+/* Cue Card */
+.speaking-prompt-card.speaking-cue-card {
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background: var(--exam-bg);
+  border: 1px solid var(--exam-line);
+  box-shadow: none;
+  flex: 1 1 auto;
+}
+
+.speaking-prompt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.speaking-part-select-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--exam-muted);
+}
+
+.speaking-part-select {
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--exam-line);
+  background: var(--exam-paper);
+  color: var(--exam-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.speaking-part-select:focus-visible {
+  outline: 2px solid var(--exam-focus);
+  outline-offset: 2px;
+}
+
+.speaking-part-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--exam-accent);
+  text-transform: uppercase;
+}
+
+.speaking-prompt-text {
+  font-size: clamp(1.05rem, 1.8vw, 1.28rem);
+  color: var(--exam-ink);
+  margin: 0.25rem 0 0;
+  line-height: 1.4;
+}
+
+.speaking-prompt-points {
+  border-top: 1px solid var(--exam-line);
+  border-left: 3px solid var(--exam-accent);
+  padding: 0.55rem 0.75rem;
+  margin-top: 0.2rem;
+  background: var(--exam-paper);
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.speaking-points-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--exam-accent);
+}
+
+.speaking-points-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--exam-ink);
+}
+
+/* Text Response Area — compact so it sits calmly below stage */
+.speaking-room-editorial .speaking-response-form {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.85rem;
+  background: var(--exam-paper);
+  border: 1px solid var(--exam-line);
+  box-shadow: var(--exam-shadow);
+}
+
+.speaking-room-editorial .speaking-response-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--exam-ink);
+}
+
+.speaking-room-editorial .speaking-response-textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--exam-line);
+  border-radius: 0.6rem;
+  background: var(--exam-bg);
+  color: var(--exam-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.speaking-room-editorial .speaking-response-textarea:focus-visible {
+  outline: 2px solid var(--exam-focus);
+  outline-offset: 2px;
+}
+
+.speaking-room-editorial .speaking-boundary {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--exam-muted);
+}
+
+.speaking-room-editorial .speaking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Mobile (390x844): Examiner + Timer + Record + Cue Card fit above the fold without scrolling */
+@media (max-width: 899px) {
+  .speaking-room-stage.speaking-room-stage-editorial {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+    padding: 0.75rem;
+    text-align: left;
+  }
+
+  .speaking-examiner-card {
+    padding: 0.65rem 0.75rem;
+    gap: 0.55rem;
+  }
+
+  .speaking-examiner-card .speaking-orb-wrapper {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
+
+  .speaking-examiner-card .speaking-orb-core {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .speaking-examiner-card .speaking-orb-inner {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .speaking-prompt-card.speaking-cue-card {
+    padding: 0.75rem 0.85rem;
+    gap: 0.45rem;
+  }
+
+  .speaking-prompt-text {
+    font-size: 1rem;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .speaking-room-editorial *,
+  .speaking-room-editorial *::before,
+  .speaking-room-editorial *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:root[data-reduced-motion='true'] .speaking-room-editorial *,
+:root[data-reduced-motion='true'] .speaking-room-editorial *::before,
+:root[data-reduced-motion='true'] .speaking-room-editorial *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

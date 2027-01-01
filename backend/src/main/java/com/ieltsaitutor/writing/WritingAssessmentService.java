@@ -147,9 +147,14 @@ public class WritingAssessmentService {
             }
             Map<String, String> criteria = new LinkedHashMap<>();
             root.path("criteria").fields().forEachRemaining(entry -> criteria.put(entry.getKey(), entry.getValue().asText()));
+            boolean isTask1 = "TASK_1".equals(taskType(taskId));
+            String promptText = WritingTaskBank.findById(taskId).map(WritingTask::prompt).orElse("");
             return new WritingAssessment("ANSWERED", userId, taskId, estimate.doubleValue(), criteria,
                     strings(root.get("strengths")), strings(root.get("issues")), strings(root.get("suggestions")),
-                    List.of(), "NOT_ENABLED", false, DISCLAIMER, java.time.Instant.now(), responseText, wordCount(responseText));
+                    List.of(), "NOT_ENABLED", false, DISCLAIMER, java.time.Instant.now(), responseText, wordCount(responseText),
+                    WritingDeepFeedbackEngine.buildInlineIssues(responseText, null),
+                    WritingDeepFeedbackEngine.buildLexicalUpgrades(responseText, promptText, isTask1),
+                    WritingDeepFeedbackEngine.buildBand8Sample(taskId, promptText, responseText, isTask1));
         } catch (Exception exception) {
             return unavailable(userId, taskId, responseText);
         }

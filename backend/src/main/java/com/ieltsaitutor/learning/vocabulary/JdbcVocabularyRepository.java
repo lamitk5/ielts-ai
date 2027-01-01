@@ -22,7 +22,7 @@ public class JdbcVocabularyRepository implements VocabularyRepository {
         StringBuilder sql = new StringBuilder("SELECT * FROM vocabulary_items WHERE user_id=:userId");
         MapSqlParameterSource p = params(userId);
         if (query != null && !query.isBlank()) {
-            sql.append(" AND (normalized_word LIKE :pattern OR word ILIKE :pattern)");
+            sql.append(" AND (normalized_word LIKE :pattern OR word ILIKE :pattern OR meaning ILIKE :pattern)");
             p.addValue("pattern", "%" + query.trim().toLowerCase(java.util.Locale.ROOT) + "%");
         }
         if (status != null) {
@@ -41,7 +41,51 @@ public class JdbcVocabularyRepository implements VocabularyRepository {
 
     @Override
     public VocabularyItem save(VocabularyItem item) {
-        String sql = """
+        String exampleSentence = blankToNull(item.exampleSentence());
+        String note = blankToNull(item.note());
+        String sourceReferenceId = blankToNull(item.sourceReferenceId());
+
+        MapSqlParameterSource p = params(item.userId())
+                .addValue("id", item.id())
+                .addValue("word", item.word())
+                .addValue("normalizedWord", item.normalizedWord())
+                .addValue("meaning", item.meaning().trim())
+                .addValue("exampleSentence", exampleSentence)
+                .addValue("note", note)
+                .addValue("source", item.source())
+                .addValue("sourceReferenceId", sourceReferenceId)
+                .addValue("status", item.status().name())
+                .addValue("createdAt", Timestamp.from(item.createdAt()))
+                .addValue("updatedAt", Timestamp.from(item.updatedAt()))
+                .addValue("lastReviewedAt", item.lastReviewedAt() == null ? null : Timestamp.from(item.lastReviewedAt()))
+                .addValue("reviewCount", item.reviewCount());
+
+        Optional<VocabularyItem> existingById = findByIdAndUser(item.userId(), item.id());
+        if (existingById.isPresent()) {
+            Integer duplicate = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM vocabulary_items WHERE user_id=:userId AND normalized_word=:normalizedWord AND id<>:id",
+                    params(item.userId()).addValue("normalizedWord", item.normalizedWord()).addValue("id", item.id()),
+                    Integer.class);
+            if (duplicate != null && duplicate > 0) {
+                throw new IllegalArgumentException("Từ vựng \"" + item.word() + "\" đã tồn tại trong sổ tay của bạn.");
+            }
+            String updateSql = """
+                    UPDATE vocabulary_items
+                    SET word=:word, normalized_word=:normalizedWord, meaning=:meaning,
+                        example_sentence=:exampleSentence, note=:note, source=:source,
+                        source_reference_id=:sourceReferenceId, status=:status,
+                        updated_at=:updatedAt, last_reviewed_at=:lastReviewedAt, review_count=:reviewCount
+                    WHERE id=:id AND user_id=:userId
+                    RETURNING id, created_at
+                    """;
+            return jdbc.queryForObject(updateSql, p, (rs, row) -> new VocabularyItem(
+                    (UUID) rs.getObject("id"), item.userId(), item.word(), item.normalizedWord(), item.meaning().trim(),
+                    exampleSentence, note, item.source(), sourceReferenceId,
+                    item.status(), rs.getTimestamp("created_at").toInstant(), item.updatedAt(),
+                    item.lastReviewedAt(), item.reviewCount()));
+        }
+
+        String insertSql = """
                 INSERT INTO vocabulary_items (id,user_id,word,normalized_word,meaning,example_sentence,note,source,source_reference_id,status,created_at,updated_at,last_reviewed_at,review_count)
                 VALUES (:id,:userId,:word,:normalizedWord,:meaning,:exampleSentence,:note,:source,:sourceReferenceId,:status,:createdAt,:updatedAt,:lastReviewedAt,:reviewCount)
                 ON CONFLICT (user_id, normalized_word) DO UPDATE SET word=EXCLUDED.word,
@@ -50,16 +94,9 @@ public class JdbcVocabularyRepository implements VocabularyRepository {
                 updated_at=EXCLUDED.updated_at, last_reviewed_at=EXCLUDED.last_reviewed_at, review_count=EXCLUDED.review_count
                 RETURNING id, created_at
                 """;
-        MapSqlParameterSource p = params(item.userId()).addValue("id", item.id()).addValue("word", item.word())
-                .addValue("normalizedWord", item.normalizedWord()).addValue("meaning", item.meaning())
-                .addValue("exampleSentence", item.exampleSentence()).addValue("note", item.note())
-                .addValue("source", item.source()).addValue("sourceReferenceId", item.sourceReferenceId())
-                .addValue("status", item.status().name()).addValue("createdAt", Timestamp.from(item.createdAt()))
-                .addValue("updatedAt", Timestamp.from(item.updatedAt())).addValue("lastReviewedAt", item.lastReviewedAt() == null ? null : Timestamp.from(item.lastReviewedAt()))
-                .addValue("reviewCount", item.reviewCount());
-        return jdbc.queryForObject(sql, p, (rs, row) -> new VocabularyItem(
-                (UUID) rs.getObject("id"), item.userId(), item.word(), item.normalizedWord(), item.meaning(),
-                item.exampleSentence(), item.note(), item.source(), item.sourceReferenceId(),
+        return jdbc.queryForObject(insertSql, p, (rs, row) -> new VocabularyItem(
+                (UUID) rs.getObject("id"), item.userId(), item.word(), item.normalizedWord(), item.meaning().trim(),
+                exampleSentence, note, item.source(), sourceReferenceId,
                 item.status(), rs.getTimestamp("created_at").toInstant(), item.updatedAt(),
                 item.lastReviewedAt(), item.reviewCount()
         ));

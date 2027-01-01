@@ -3,27 +3,46 @@ package com.ieltsaitutor.speaking;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.ieltsaitutor.learning.intelligence.LearningEvidencePipeline;
+import com.ieltsaitutor.practice.khode.KhoDeCatalogService;
 
 @Service
 public class SpeakingService {
     private final SpeechToTextProvider speechToText;
     private final SpeakingRepository repository;
     private final LearningEvidencePipeline evidence;
+    private final KhoDeCatalogService khoDeCatalog;
 
     public SpeakingService(SpeechToTextProvider speechToText, SpeakingRepository repository) {
-        this(speechToText, repository, null);
+        this(speechToText, repository, null, null);
+    }
+
+    public SpeakingService(SpeechToTextProvider speechToText, SpeakingRepository repository, LearningEvidencePipeline evidence) {
+        this(speechToText, repository, evidence, null);
     }
 
     @Autowired
-    public SpeakingService(SpeechToTextProvider speechToText, SpeakingRepository repository, LearningEvidencePipeline evidence) {
-        this.speechToText = speechToText; this.repository = repository; this.evidence = evidence;
+    public SpeakingService(
+            SpeechToTextProvider speechToText,
+            SpeakingRepository repository,
+            LearningEvidencePipeline evidence,
+            @Autowired(required = false) KhoDeCatalogService khoDeCatalog) {
+        this.speechToText = speechToText;
+        this.repository = repository;
+        this.evidence = evidence;
+        this.khoDeCatalog = khoDeCatalog;
     }
 
-    public List<SpeakingPrompt> prompts() { return SpeakingPromptBank.all(); }
+    public List<SpeakingPrompt> prompts() {
+        if (khoDeCatalog == null || khoDeCatalog.speakingPrompts().isEmpty()) {
+            return SpeakingPromptBank.all();
+        }
+        return Stream.concat(SpeakingPromptBank.all().stream(), khoDeCatalog.speakingPrompts().stream()).toList();
+    }
 
     public SpeakingAttempt record(UUID userId, String promptId, String transcript, String audioFilename) {
         validatePrompt(promptId);
@@ -89,7 +108,9 @@ public class SpeakingService {
     public List<SpeakingAttempt> attempts(UUID userId) { return repository.findByUser(userId); }
 
     private void validatePrompt(String promptId) {
-        if (SpeakingPromptBank.find(promptId).isEmpty()) throw new IllegalArgumentException("Speaking prompt not found");
+        boolean found = SpeakingPromptBank.find(promptId).isPresent()
+                || (khoDeCatalog != null && khoDeCatalog.findSpeakingPrompt(promptId).isPresent());
+        if (!found) throw new IllegalArgumentException("Speaking prompt not found");
     }
 
     private SpeakingAttempt owned(UUID userId, UUID attemptId) {

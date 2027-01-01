@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useOptionalAuth } from '../../features/auth/AuthProvider'
+import { AUTH_PAUSED } from '../../features/auth/authConfig'
 
 export function sanitizeReturnTo(returnTo, fallback = '/') {
   if (
@@ -17,7 +18,7 @@ export function AuthGate({ children, reason, returnTo, forceGate = false }) {
   const auth = useOptionalAuth()
   const location = useLocation()
 
-  if (auth?.isAuthenticated && !forceGate) {
+  if ((auth?.isAuthenticated || AUTH_PAUSED) && !forceGate) {
     return children ? <>{children}</> : null
   }
 

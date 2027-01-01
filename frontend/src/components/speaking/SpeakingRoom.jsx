@@ -13,6 +13,17 @@ import {
   speakingRoomReducer,
 } from '../../features/speaking/speakingRoomState'
 import { useEffectiveReducedMotion } from '../../features/preferences/PreferenceProvider'
+import './speaking-room.css'
+
+const EXAMINER_STATUS_TITLES = {
+  [SPEAKING_ROOM_STATES.READY]: 'Sẵn sàng vào phòng nói',
+  [SPEAKING_ROOM_STATES.PROMPT]: 'Đang giới thiệu chủ đề',
+  [SPEAKING_ROOM_STATES.PREPARATION]: 'Thời gian chuẩn bị',
+  [SPEAKING_ROOM_STATES.RECORDING_LOCAL]: 'Đang thu âm cục bộ',
+  [SPEAKING_ROOM_STATES.TEXT_RESPONSE]: 'Đang soạn ý bằng văn bản',
+  [SPEAKING_ROOM_STATES.MIC_PERMISSION_DENIED]: 'Chưa có quyền microphone',
+  [SPEAKING_ROOM_STATES.MIC_UNAVAILABLE]: 'Không tìm thấy microphone',
+}
 
 export function SpeakingRoom({
   prompts = [],
@@ -103,17 +114,14 @@ export function SpeakingRoom({
   return (
     <div className="speaking-room speaking-room-editorial speaking-room-single-column-safe" role="region" aria-label="Phòng luyện Speaking">
       <div className="speaking-room-stage speaking-room-stage-editorial" role="region" aria-label="Không gian luyện Speaking">
-        <SpeakingOrb state={state.status} reducedMotion={reducedMotion} />
-
-        <div className="speaking-stage-details">
-          <SpeakingPromptCard
-            prompts={prompts}
-            selectedPromptId={selectedPromptId}
-            onSelectPrompt={(id) => {
-              onSelectPrompt?.(id)
-              dispatch({ type: 'START_PROMPT' })
-            }}
-          />
+        <div className="speaking-examiner-card">
+          <div className="speaking-examiner-head">
+            <SpeakingOrb state={state.status} reducedMotion={reducedMotion} />
+            <div className="speaking-examiner-meta">
+              <p className="speaking-examiner-kicker">GIÁM KHẢO IELTS</p>
+              <p className="speaking-examiner-title">{EXAMINER_STATUS_TITLES[state.status] ?? 'Sẵn sàng'}</p>
+            </div>
+          </div>
 
           <SpeakingTimer
             secondsLeft={secondsLeft}
@@ -154,6 +162,17 @@ export function SpeakingRoom({
             reducedMotion={reducedMotion}
           />
         </div>
+
+        <div className="speaking-stage-details">
+          <SpeakingPromptCard
+            prompts={prompts}
+            selectedPromptId={selectedPromptId}
+            onSelectPrompt={(id) => {
+              onSelectPrompt?.(id)
+              dispatch({ type: 'START_PROMPT' })
+            }}
+          />
+        </div>
       </div>
 
       <MicrophonePermissionState
@@ -173,7 +192,7 @@ export function SpeakingRoom({
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
             placeholder="Ghi lại ý tưởng hoặc câu trả lời của bạn…"
-            rows={5}
+            rows={3}
           />
         </div>
 

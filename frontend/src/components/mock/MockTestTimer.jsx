@@ -18,12 +18,18 @@ export default function MockTestTimer({
   initialElapsedSeconds = 0,
   isPaused = false,
   onExpire,
+  resetKey,
+  label = 'Thời gian làm bài còn lại',
   className = '',
 }) {
   const [elapsed, setElapsed] = useState(initialElapsedSeconds)
 
   useEffect(() => {
-    if (isPaused) return
+    setElapsed(initialElapsedSeconds)
+  }, [initialElapsedSeconds, totalTimeLimitSeconds, resetKey])
+
+  useEffect(() => {
+    if (isPaused) return undefined
 
     const timer = setInterval(() => {
       setElapsed((prev) => {
@@ -41,25 +47,21 @@ export default function MockTestTimer({
   }, [isPaused, totalTimeLimitSeconds, onExpire])
 
   const remaining = Math.max(0, totalTimeLimitSeconds - elapsed)
-  const isUrgent = remaining <= 300 && remaining > 0
   const isCritical = remaining <= 60 && remaining > 0
+  const isWarn = remaining <= 300 && remaining > 60
 
-  let urgencyClass = 'text-[var(--gold-light,#e5c982)] border-[rgba(229,201,130,0.25)] bg-[rgba(207,174,103,0.08)]'
-  if (isCritical) {
-    urgencyClass = 'text-red-400 border-red-500/40 bg-red-500/10 animate-pulse font-bold'
-  } else if (isUrgent) {
-    urgencyClass = 'text-amber-400 border-amber-500/40 bg-amber-500/10 font-semibold'
-  }
+  const stateClass = isCritical ? 'is-critical' : isWarn ? 'is-warn' : ''
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs sm:text-sm shadow-sm whitespace-nowrap ${urgencyClass} ${className}`.trim()}
+      className={`mock-timer ${stateClass} ${className}`.trim()}
       role="timer"
-      aria-label={`Thời gian làm bài còn lại: ${formatTime(remaining)}`}
-      aria-live="polite"
+      aria-label={`${label}: ${formatTime(remaining)}`}
+      aria-live="off"
     >
       <svg
-        className="w-4 h-4 opacity-85 shrink-0"
+        width="16"
+        height="16"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -72,14 +74,8 @@ export default function MockTestTimer({
           d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
         />
       </svg>
-      <span className="font-mono tracking-wider font-semibold">
-        {formatTime(remaining)}
-      </span>
-      {isPaused && (
-        <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold ml-1">
-          Tạm dừng
-        </span>
-      )}
+      <span className="mock-timer-value">{formatTime(remaining)}</span>
+      {isPaused && <span className="mock-timer-paused-badge">Tạm dừng</span>}
     </div>
   )
 }
